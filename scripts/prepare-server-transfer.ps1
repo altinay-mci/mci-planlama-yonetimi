@@ -1,4 +1,4 @@
-param([string]$SqlInstance='localhost\MCIEXPRESS',[string]$Database='MciProductPilot')
+param([string]$SqlInstance='localhost\MCIEXPRESS',[string]$Database='MciProductPilot',[string]$SqlServiceAccount='NT SERVICE\MSSQL$MCIEXPRESS')
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $root=[IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
@@ -30,12 +30,16 @@ try{
  }
  Start-Sleep -Seconds 2
  $before=Counts $Database
- $backup=Join-Path ([string]$meta.Rows[0].backupPath) ("MCI-transfer-$stamp.bak")
+ $dbFolder=Join-Path $payload 'database';New-Item -ItemType Directory -Path $dbFolder | Out-Null
+ # SQL servisine yalnız bu yeni yedek klasöründe yazma izni verilir.
+ $sqlSid=(New-Object Security.Principal.NTAccount($SqlServiceAccount)).Translate([Security.Principal.SecurityIdentifier]).Value
+ foreach($parent in @($folder,$payload)){& icacls.exe $parent /grant "*$($sqlSid):RX" | Out-Null;if($LASTEXITCODE -ne 0){throw 'SQL yedek geçiş izni verilemedi.'}}
+ & icacls.exe $dbFolder /grant "*$($sqlSid):(OI)(CI)M" | Out-Null
+ if($LASTEXITCODE -ne 0){throw 'SQL yedek yazma izni verilemedi.'}
+ $backup=Join-Path $dbFolder 'application.bak'
  if(Test-Path -LiteralPath $backup){throw 'SQL yedek hedefi zaten mevcut.'}
  Exec-Sql "BACKUP DATABASE $(Ident $Database) TO DISK=$(Literal $backup) WITH COPY_ONLY,CHECKSUM,INIT;"
  Exec-Sql "RESTORE VERIFYONLY FROM DISK=$(Literal $backup) WITH CHECKSUM;"
- $dbFolder=Join-Path $payload 'database';New-Item -ItemType Directory -Path $dbFolder | Out-Null
- Copy-Item -LiteralPath $backup -Destination (Join-Path $dbFolder 'application.bak')
  # Yeni, benzersiz geçici DB üzerinde gerçek restore ve CHECKDB; mevcut DB'ye dokunulmaz.
  $scratch='MciTransferVerify_'+[guid]::NewGuid().ToString('N')
  if((Read-Sql "SELECT DB_ID($(Literal $scratch)) id").Rows[0].id -isnot [DBNull]){throw 'Doğrulama DB adı kullanımda.'}
