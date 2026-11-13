@@ -1,0 +1,7 @@
+# Ürün şeması ve sipariş notları — 12.11.2026
+
+- Ürün şemasındaki Blank, yarı mamul ve mamul satırlarına İş emri oluştur düğmesi eklendi. Miktar, depo ve tarihler mevcut ProductionRequest penceresinde girilir. Başlangıç miktarı sıfırdır; kullanıcı miktar girmeden talep kontrol edilemez.
+- Mevcut talep → planlanan → aktif iş emri ve Planlama onayı süreci kullanılır. Yeni bir doğrudan kayıt yolu oluşturulmadı; mevcut sunucu stok kontrolleri korunur. Bu değişiklik doğrulanırken Mikro'da iş emri oluşturulmadı.
+- Kullanıcının kaynak düzeltmesi: sipariş notları satır açıklamalarından değil EVRAK_ACIKLAMALARI.egk_evracik1…10 alanlarından alınır. Sipariş dosya numarası 21; hareket tipi/sip_tip, evrak tipi/sip_cins, seri ve sıra numarası birlikte eşleştirilir. Testte açık siparişlere bağlı 11 evrak açıklaması bulundu; üst kodları boş. Asıl evrak kaydı (boş üst kod) kullanılır. Not aynı evrağın tüm ürün satırlarında görünür. Dolu açıklamalar sırasıyla ayrı satırlarda, İncele / Planla altında gösterilir. Boş not için kutu ve satır notuna dönüş yapılmaz. Yeni notlar Mikro'dan yenile ile alınır; salt okunurdur. Resmî alan kaynağı: https://apidocs.mikro.com.tr/tablo-alan-adlari/evrak_aciklamalari
+- Mamul, yarı mamul ve Blank sütun filtrelerinde kod sorgusu ve çoklu kod seçimi bulunur. Sipariş kodu/kısa kod sorgusu da desteklenir. Durum filtreleri ile birlikte çalışır; hesaplamayı değil görüntülenen siparişleri daraltır.
+- Doğrulama: tam derleme, mevcut sütun filtre testi ve yeni aşama kodu testleri. Tarayıcıda görsel doğrulama yapılmadı.

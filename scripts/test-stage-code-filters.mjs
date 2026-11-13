@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {buildOrderStageCodes,matchesStageCodes,emptyStageCodeFilters,emptyStageCodeQueries} from '../apps/web/src/order-column-filters.ts';
+const items=[{code:'F1',name:'Mamul',shortCode:'1234 8.000',stage:'finished',bom:[{code:'S1'}]},{code:'F2',name:'Diğer mamul',stage:'finished',bom:[{code:'S2'}]},{code:'S1',name:'Yarı mamul',stage:'semi',bom:[{code:'B1'}]},{code:'S2',name:'Yarı mamul 2',stage:'semi',bom:[]},{code:'B1',name:'Blank',stage:'blank',bom:[]}];
+const orders=[{id:'1',number:'A1',code:'F1'},{id:'2',number:'A2',code:'F2'}];
+const scope=buildOrderStageCodes(orders,items,[]),index=new Map(items.map(i=>[i.code,i]));
+assert.deepEqual(scope.get('1'),{finished:['F1'],semi:['S1'],blank:['B1']});
+const match=(id,filters={},queries={})=>matchesStageCodes(scope.get(id),{...emptyStageCodeFilters(),...filters},{...emptyStageCodeQueries(),...queries},index);
+assert.equal(match('1',{semi:['S1']}),true);assert.equal(match('2',{semi:['S1']}),false);
+assert.equal(match('1',{finished:['F2','F1'],semi:['S1']}),true);
+assert.equal(match('1',{finished:[]}),false);assert.equal(match('1',{}, {finished:'1234 8.000'}),true);
+assert.equal(match('1',{finished:['F2']},{finished:'F1'}),false);
+assert.equal(match('2'),true);assert.equal(match('2',{}, {blank:'B1'}),false);
+const allocationScope=buildOrderStageCodes(orders,items,[{code:'S2',stage:'semi',allocations:[{orderId:'1',parent:'F1'}]}]);
+assert.deepEqual(allocationScope.get('1').semi,['S2']);
+items[4].bom=[{code:'F1'}];assert.doesNotThrow(()=>buildOrderStageCodes(orders,items,[]));
+console.log('PASS: stage codes, aliases, multi-selection, cross-stage filters, allocation precedence, missing stages and cyclic BOM.');

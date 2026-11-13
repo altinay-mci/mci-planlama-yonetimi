@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {readViewState} from '../apps/web/src/view-state-storage.ts';
+const memory=new Map();const storage={getItem:key=>memory.get(key)??null};
+assert.equal(readViewState(storage,'page','products'),'products');
+memory.set('page',JSON.stringify('planning'));assert.equal(readViewState(storage,'page','products',v=>['products','planning'].includes(v)),'planning');
+memory.set('page',JSON.stringify('unknown'));assert.equal(readViewState(storage,'page','products',v=>['products','planning'].includes(v)),'products');
+memory.set('query',JSON.stringify('180768123080512'));assert.equal(readViewState(storage,'query',''),'180768123080512');
+memory.set('query','broken JSON');assert.equal(readViewState(storage,'query',''),'');
+memory.set('late','true');assert.equal(readViewState(storage,'late',false),true);
+memory.set('late','"true"');assert.equal(readViewState(storage,'late',false),false);
+assert.equal(readViewState({getItem(){throw Error('Storage blocked')}},'page','products'),'products');
+assert.equal(readViewState(storage,'other-user:page','products'),'products');
+console.log('PASS: page/filter restoration, missing/corrupt/invalid storage fallback, and separate user keys.');

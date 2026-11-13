@@ -1,0 +1,36 @@
+import {departureSelect,departureDetails} from './planning-departures.js';
+import {salesWhere,salesAmounts} from './planning-sales.js';
+import {BadRequestException,Injectable} from '@nestjs/common';
+import {MikroApiService} from './mikro-api.service.js';
+import {operationProgress} from './planning-progress.js';
+const literal=(v:string)=>"N'"+v.replace(/'/g,"''")+"'";
+@Injectable()
+export class PlanningProgressService{
+ constructor(private readonly mikro:MikroApiService){}
+ async monthlySales(code:string,role:string){
+  if(!code||code.length>100||/[\x00-\x1f]/.test(code))throw new BadRequestException('Geçersiz ürün kodu.');
+  return this.mikro.transferSession(role,undefined,async c=>{
+   const stock=await c.read(`SELECT sto_kod code,sto_isim name,sto_birim1_ad unit FROM dbo.STOKLAR WHERE sto_kod=${literal(code)} AND sto_iptal=0`);
+   if(!stock.length)throw new BadRequestException('Stok kartı bulunamadı.');
+   const months=await c.read(`SELECT YEAR(sth_tarih) year,MONTH(sth_tarih) month,${salesAmounts} FROM dbo.STOK_HAREKETLERI WHERE ${salesWhere} AND sth_stok_kod=${literal(code)} GROUP BY YEAR(sth_tarih),MONTH(sth_tarih) ORDER BY YEAR(sth_tarih) DESC,MONTH(sth_tarih) DESC`);
+   return {...stock[0],readAt:new Date().toISOString(),months:months.map(m=>({year:Number(m.year),month:Number(m.month),sold:Number(m.sold),returned:Number(m.returned),net:Number(m.net)}))};
+  });
+ }
+ async read(code:string,role:string,job?:string){
+  if(job&&(job.length>100||/[\x00-\x1f]/.test(job)))throw new BadRequestException('Geçersiz iş emri.');
+  if(!code||code.length>100||/[\x00-\x1f]/.test(code))throw new BadRequestException('Geçersiz ürün kodu.');
+  return this.mikro.transferSession(role,undefined,async c=>{
+   const stock=literal(code);
+   const jobs=await c.read(`SELECT i.is_Kod job,i.is_Ismi name,i.is_EmriDurumu status,i.is_Emri_PlanBitisTarihi due FROM dbo.ISEMIRLERI i WHERE i.is_iptal=0 AND i.is_EmriDurumu IN (${job?'0,1,2':'0,1'}) ${job?'AND i.is_Kod='+literal(job):''} AND (EXISTS(SELECT 1 FROM dbo.URETIM_MALZEME_PLANLAMA u WHERE u.upl_iptal=0 AND u.upl_uretim_tuket=1 AND u.upl_isemri=i.is_Kod AND u.upl_kodu=${stock}) OR EXISTS(SELECT 1 FROM dbo.URETIM_ROTA_PLANLARI r WHERE r.RtP_iptal=0 AND r.RtP_IsEmriKodu=i.is_Kod AND r.RtP_UrunKodu=${stock})) ORDER BY i.is_Emri_PlanBitisTarihi,i.is_Kod`);
+   if(!jobs.length)return {code,readAt:new Date().toISOString(),jobs:[]};
+   const filter=`IN (${jobs.map(j=>literal(j.job)).join(',')})`;
+   const work=await c.read(`SELECT upl_isemri,upl_kodu,upl_uretim_tuket,upl_miktar planned FROM dbo.URETIM_MALZEME_PLANLAMA WHERE upl_iptal=0 AND upl_isemri ${filter}`);
+   const stocks=await c.read(`SELECT sto_kod,sto_isim,sto_cins,sto_birim1_ad FROM dbo.STOKLAR WHERE sto_iptal=0 AND sto_kod IN (SELECT upl_kodu FROM dbo.URETIM_MALZEME_PLANLAMA WHERE upl_iptal=0 AND upl_isemri ${filter})`);
+   const movementRows=await c.read(departureSelect+' AND h.sth_isemri_gider_kodu '+filter+' ORDER BY h.sth_tarih,h.sth_Guid');
+   const today=String((await c.read('SELECT CONVERT(varchar(10),GETDATE(),23) today'))[0].today);const departures=departureDetails(stocks,work,movementRows,today);
+   const routes=await c.read(`SELECT r.RtP_Guid id,r.RtP_IsEmriKodu job,r.RtP_UrunKodu code,r.RtP_OperasyonSafhaNo phase,r.RtP_SatirNo line,r.RtP_OperasyonKodu operation,o.Op_Aciklama operationName,r.RtP_PlanlananMiktar planned,r.RtP_TamamlananMiktar recordedCompleted,r.RtP_PlanlananIsMerkezi center,m.IsM_Aciklama centerName,m.IsM_MakinaKodu machine,r.RtP_Kapandi_fl closed,r.RtP_Basladi_fl started FROM dbo.URETIM_ROTA_PLANLARI r LEFT JOIN dbo.URETIM_OPERASYONLARI o ON o.Op_Kodu=r.RtP_OperasyonKodu AND o.Op_iptal=0 LEFT JOIN dbo.IS_MERKEZLERI m ON m.IsM_Kodu=r.RtP_PlanlananIsMerkezi AND m.IsM_iptal=0 WHERE r.RtP_iptal=0 AND r.RtP_UrunKodu=${stock} AND r.RtP_IsEmriKodu ${filter} ORDER BY r.RtP_IsEmriKodu,r.RtP_OperasyonSafhaNo,r.RtP_SatirNo`);
+   const receipts=await c.read(`SELECT OpT_Guid id,OpT_RotaPlan_uid routeId,OpT_IsEmriKodu job,OpT_UrunKodu code,OpT_firmano firm,OpT_subeno branch,OpT_EvrakNoSeri series,OpT_EvrakNoSira number,OpT_EvrakSatirNo line,OpT_OperasyonSafhaNo phase,OpT_OperasyonKodu operation,OpT_baslamatarihi startedAt,OpT_bitis_tarihi endedAt,OpT_TamamlananMiktar completed,OpT_BozukMiktar defective,OpT_ismerkezi center,OpT_PersonelKodu person,Opt_aciklama description FROM dbo.URETIM_OPERASYON_HAREKETLERI WHERE OpT_iptal=0 AND OpT_UrunKodu=${stock} AND OpT_IsEmriKodu ${filter} ORDER BY OpT_bitis_tarihi,OpT_EvrakNoSeri,OpT_EvrakNoSira,OpT_EvrakSatirNo`);
+   return {code,readAt:new Date().toISOString(),jobs:jobs.map(j=>({...j,status:Number(j.status),departures:departures.filter(d=>d.job===j.job),...operationProgress(routes.filter(r=>r.job===j.job),receipts.filter(r=>r.job===j.job))}))};
+  });
+ }
+}

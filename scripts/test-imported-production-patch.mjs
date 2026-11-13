@@ -1,0 +1,8 @@
+import assert from 'node:assert/strict';
+import {mergeImportedPatch} from '../apps/api/dist/imported-production-patch.js';
+import {actionDecision,reconcileRows} from '../apps/api/dist/mikro-transfer.model.js';
+const source=[{URt_SatirNo:7,URt_DegiskenOperasyonSuresi:10},{URt_SatirNo:3,URt_DegiskenOperasyonSuresi:20}];
+let patches=mergeImportedPatch([],source,'URt_SatirNo',{URt_RotaUrunKodu:'X',URt_cinsi:0},[{position:0,values:{URt_DegiskenOperasyonSuresi:21}}]);assert.equal(patches[0].URt_SatirNo,3);assert.deepEqual(Object.keys(patches[0]).sort(),['URt_RotaUrunKodu','URt_SatirNo','URt_cinsi','URt_DegiskenOperasyonSuresi'].sort());
+patches=mergeImportedPatch(patches,source,'URt_SatirNo',{URt_RotaUrunKodu:'X',URt_cinsi:0},[{position:0,values:{URt_DegiskenOperasyonSuresi:20}}]);assert.equal(patches[0].URt_DegiskenOperasyonSuresi,20);
+const action={kind:'route',code:'X',patchOnly:true,allowUpdate:true,requireExisting:true,rows:patches};const before=[{...patches[0],URt_Guid:'a',URt_DegiskenOperasyonSuresi:21,unmapped:'KEEP'},{URt_Guid:'b',URt_SatirNo:7}];assert.equal(actionDecision(action,before),'update');const ops=reconcileRows(action,before);assert.equal(ops.length,1);assert.equal(ops[0].type,'1');assert.equal(ops[0].row.URt_Guid,'a');assert.equal(ops[0].row.unmapped,undefined);assert.equal(actionDecision(action,[{...before[0],URt_DegiskenOperasyonSuresi:20},before[1]]),'reuse');assert.equal(reconcileRows(action,[{...before[0],URt_DegiskenOperasyonSuresi:20},before[1]]).length,0);assert.equal(actionDecision(action,[before[1]]),'conflict');assert.equal(actionDecision(action,[]),'missing');
+console.log('PASS: imported row identity, partial update, no unrelated deletion, explicit revert, no-op and missing row guards.');

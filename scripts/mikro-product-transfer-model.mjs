@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+export function productTransferModel(local){
+ const {product,chain,routes,plan}=local;assert.equal(product.code,'9752283039','Bu ilk denemenin ürün kapsamı değiştirilemez.');assert.equal(chain.items.length,1);assert.equal(chain.items[0].linked,true);assert.equal(plan.ready,true,(plan.errors??[]).join('; '));
+ const item=chain.items[0],codes=[item.blank.code,item.semi.code,product.code];assert.deepEqual(codes,['9752283039-BL','9752283039-YM','9752283039']);
+ const stocks=plan.stockRequest.Mikro.stoklar.filter(s=>codes.includes(s.sto_kod)).map(s=>({...s,sto_cins:s.sto_kod===product.code?4:3,sto_birim1_katsayi:1}));assert.equal(stocks.length,3);
+ for(const s of stocks){assert.ok(s.sto_kod.length<=25&&s.sto_isim.length<=127);assert.equal(s.sto_birim1_ad,'ADET')}
+ const definitions=chain.productDefinitions.map(d=>({...d.mikroFields,uru_uretimortakcarpani:1,...Object.fromEntries(Array.from({length:10},(_,i)=>['uru_gider'+(i+1),1]))}));assert.equal(definitions.length,3);
+ for(const alt of plan.recipeAlternatives??[])assert.ok(alt.options.length<=1,'Çoklu ham madde alternatifi bu ilk aktarımda kapsam dışıdır.');
+ const recipes=plan.recipeRequest.Mikro.evraklar;assert.equal(recipes.length,3);assert.ok(recipes.every(d=>d.satirlar.length&&d.satirlar.every(s=>codes.includes(s.rec_anakod)&&s.rec_tuketim_miktar>0)));
+ const routeDocuments=routes.map(r=>{assert.ok(codes.includes(r.code)&&r.steps.length>0,r.code+': rota eksik');assert.ok(r.steps.length<=100);return {satirlar:r.steps.map((s,i)=>{assert.ok(!s.consumables?.length,'Operasyon sarf eşlemesi bu ilk aktarımda kapsam dışıdır.');assert.ok(s.workCenterCode&&s.operationCode);assert.ok([s.setupSeconds,s.runSeconds].every(n=>Number.isInteger(n)&&n>=0));return {URt_RotaUrunKodu:r.code,URt_cinsi:0,URt_SatirNo:i,URt_ID:i+1,URt_BagliRotaID:i===r.steps.length-1?0:i+2,URt_OpKod:s.operationCode,URt_Aciklama:s.description,URt_RotaIsMerkeziveSureTespitTipi:1,URt_ismerkezi_tipi:s.workCenterType==='group'?1:0,URt_IsmerkeziveyaGrupKod:s.workCenterCode,URt_SabitHazirlikSuresi:s.setupSeconds,URt_DegiskenOperasyonSuresi:s.runSeconds,URt_UretimMiktari:1,URt_SabitOperasyonSuresi:0}})}});assert.equal(routeDocuments.length,3);
+ return {codes,stocks,definitions,recipes,routes:routeDocuments,rawCodes:[...new Set(recipes.flatMap(d=>d.satirlar.map(s=>s.rec_tuketim_kod)).filter(c=>!codes.includes(c)))]};
+}

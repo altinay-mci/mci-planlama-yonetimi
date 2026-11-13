@@ -1,0 +1,1 @@
+export function readViewState<T>(storage:Pick<Storage,'getItem'>,key:string,fallback:T,valid?:(value:unknown)=>boolean):T{try{const raw=storage.getItem(key);if(raw===null)return fallback;const value=JSON.parse(raw);return (valid?valid(value):typeof value===typeof fallback)?value:fallback}catch{return fallback}}

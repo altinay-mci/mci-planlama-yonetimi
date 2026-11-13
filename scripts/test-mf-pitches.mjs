@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+const base='http://127.0.0.1:3100/api';const metadata=await (await fetch(base+'/metadata')).json();
+const scheme=metadata.schemes.find(s=>s.active&&s.config.threadSystem==='MF');
+const group={schemeId:scheme.id,kind:'standard',selections:{series:['6'],flute:['6'],coating:['0'],form:['2'],blank:['3'],tolerance:['08'],pitch:['03','04','05']},diameters:['M14'],cooling:'EXTERNAL',direction:'RIGHT'};
+const preview=g=>fetch(base+'/generation/preview',{method:'POST',headers:{'Content-Type':'application/json','x-pilot-role':'planlama'},body:JSON.stringify({groups:[g]})});
+const response=await preview(group);assert.equal(response.status,201);const body=await response.json();assert.equal(body.total,3);
+assert.deepEqual(body.items.map(p=>p.size),['M14x1.00','M14x1.25','M14x1.50']);
+assert.deepEqual(body.items.map(p=>p.diameterCode),['14.005','14.006','14.007']);
+assert.equal(new Set(body.items.map(p=>p.code)).size,3);
+assert.equal((await preview({...group,selections:{...group.selections,pitch:[]}})).status,400);
+const diameterPitches=[{diameter:'M06',pitch:'01'},{diameter:'M06',pitch:'02'},{diameter:'M14',pitch:'03'},{diameter:'M14',pitch:'05'}];
+const pairResponse=await preview({...group,diameters:['M06','M14'],diameterPitches,selections:{...group.selections,pitch:['01','02','03','05']}});assert.equal(pairResponse.status,201);
+const paired=await pairResponse.json();assert.equal(paired.total,4);assert.deepEqual(paired.items.map(p=>p.size),['M06x0.50','M06x0.75','M14x1.00','M14x1.50']);
+console.log('PASS HTTP MF M14: 3 hatve, 3 ayri kod/ad/siparis capi; bos hatve reddedildi. Urun kaydi yazilmadi.');
+console.log('PASS HTTP MF eşleşme tablosu: yalnız seçilen 4 çift, fazladan çapraz kombinasyon yok.');

@@ -1,0 +1,11 @@
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import App from './App';
+import {AccessGate} from './access';
+import './style.css';
+import './brand.css';
+import './appearance-generated.css';
+import './appearance.css';
+import {initializeAppearance} from './appearance';
+initializeAppearance();
+createRoot(document.getElementById('root')!).render(<React.StrictMode><AccessGate><App/></AccessGate></React.StrictMode>);

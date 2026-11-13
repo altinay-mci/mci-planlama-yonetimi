@@ -1,0 +1,5 @@
+# Güncel Mikro referans veritabanı
+
+8 Kasım 2026: Güncel Mikro referans kaynağı yerel varsayılan SQL Server instance üzerindeki MikroDesktop_SBACNC veritabanıdır. MikroDB_V16_SBACNC önceki kaynak olup yeni incelemelerde kullanılmayacak. Referans yalnız SELECT ile okunur; Mikro API gönderimi ve Mikro veritabanına yazma bu aşamada yapılmaz. Uygulamanın MciProductPilot veritabanı değişmez. Mevcut yerel operasyon/ham madde listeleri eski kaynaktan alınmış snapshotlardır; kendiliğinden güncellenmedi. Yeni kaynaktan aktarım ayrıca karşılaştırılarak planlanacak. Eski .local/mikro-*.json analiz dosyaları güncel kaynak verisi olarak kabul edilmemeli. Salt okunur inceleme/dışa aktarma betiklerinin varsayılanı yeni kaynağa çevrildi; yeni çıktılar veritabanı adıyla ayrı dosyaya yazılır. Eski ham madde aktarım betiği eski kaynağa kilitlidir ve yeni kaynakla aktarım için henüz uyarlanmadı.
+
+Erişim kontrolü: .local/mikrodesktop-reference-check.json. Bu kontrol yalnız veritabanı durumu ve ilgili tablo satır sayılarını okur; aktarım veya veri değiştirme yapmaz.

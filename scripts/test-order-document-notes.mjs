@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {orderDocumentNotes} from '../apps/api/src/planning-order-notes.ts';
+const row={egk_hareket_tip:0,egk_evr_tip:0,egk_evr_seri:'B4D',egk_evr_sira:1,egk_evracik1:' Evrak notu ',egk_evracik3:'İkinci açıklama',egk_evracik10:'Son açıklama'};
+const lookup=orderDocumentNotes([row,{...row,egk_evr_tip:3,egk_evracik1:'Başka evrak türü'}]);
+const order={sip_tip:0,sip_cins:0,sip_evrakno_seri:'B4D',sip_evrakno_sira:1,sip_aciklama:'Bu satır notu kullanılmayacak'};
+assert.equal(lookup(order),'Evrak notu\nİkinci açıklama\nSon açıklama');
+assert.equal(lookup({...order,sip_satirno:5}),lookup(order));
+for(const patch of [{sip_tip:1},{sip_cins:1},{sip_evrakno_seri:'B4P'},{sip_evrakno_sira:2}])assert.equal(lookup({...order,...patch}),'');
+assert.equal(orderDocumentNotes([])(order),'');
+assert.throws(()=>orderDocumentNotes([row,{...row,egk_evracik1:'Çelişen kayıt'}]));
+console.log('PASS: document descriptions 1–10, shared order lines, type/kind/series/number isolation, no line-note fallback, missing and conflicting descriptions.');

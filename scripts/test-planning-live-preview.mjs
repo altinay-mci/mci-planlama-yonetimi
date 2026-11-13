@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {calculateRequirements} from '../packages/core/src/requirements.ts';
+const headers={'Content-Type':'application/json','x-pilot-role':'planlama'};
+const source=await fetch('http://127.0.0.1:3100/api/planning',{headers}).then(r=>r.json());
+assert.equal(source.loaded,true);assert.ok(Array.isArray(source.supplies));
+const code='180768123080512';assert.ok(source.items.some(i=>i.code===code));const quantities={[code]:700};
+const client=calculateRequirements({items:source.items,orders:source.orders,supplies:source.supplies,quantities});
+const response=await fetch('http://127.0.0.1:3100/api/planning/calculate',{method:'POST',headers,body:JSON.stringify({quantities})});assert.equal(response.ok,true);const server=await response.json();
+const summary=rows=>rows.map(r=>({code:r.code,demand:r.demand,net:r.net,proposal:r.proposal,stockUsed:r.stockUsed,incomingUsed:r.incomingUsed}));
+assert.deepEqual(summary(client.rows),summary(server.rows));assert.equal(client.rows.find(r=>r.code===code).proposal,700);
+console.log('PASS: browser calculation input reproduces every server row; 700-unit manual finished plan propagates to lower stages without writing ERP records.');

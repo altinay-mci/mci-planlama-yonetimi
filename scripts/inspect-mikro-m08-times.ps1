@@ -1,0 +1,10 @@
+$ErrorActionPreference='Stop'
+$c=New-Object System.Data.SqlClient.SqlConnection 'Server=.;Database=MikroDesktop_SBACNC;Integrated Security=True;TrustServerCertificate=True;Application Name=MciM08ReadOnlyTimeCheck'
+function Read-Sql([string]$sql){$cmd=$c.CreateCommand();$cmd.CommandText=$sql;$cmd.CommandTimeout=30;try{$a=New-Object System.Data.SqlClient.SqlDataAdapter $cmd;$t=New-Object System.Data.DataTable;[void]$a.Fill($t);return @($t|Select-Object * -ExcludeProperty RowError,RowState,Table,ItemArray,HasErrors)}finally{$cmd.Dispose()}}
+try{$c.Open();$data=[ordered]@{database='MikroDesktop_SBACNC';at=[DateTimeOffset]::Now.ToString('o');access='SELECT only'}
+$data.estimates=Read-Sql "SELECT code,qty,dbo.fn_UrunTahminiUretimSuresi(code,qty,0) AS rawTime,dbo.fn_UrunTahminiUretimSuresi(code,qty,1) AS dividedBy60Rounded,dbo.fn_UrunTahminiUretimSuresi(code,qty,2) AS dividedBy3600Rounded FROM (VALUES (N'HL-BL-HSS-M08',1.0),(N'7470-32080008',1.0),(N'180747032080008',1.0),(N'HL-BL-HSS-M08',100.0),(N'7470-32080008',100.0),(N'180747032080008',100.0)) v(code,qty)"
+$data.productionModules=Read-Sql "SELECT o.name,o.type_desc,m.definition FROM sys.objects o JOIN sys.sql_modules m ON m.object_id=o.object_id WHERE m.definition LIKE '%URt_DegiskenOperasyonSuresi%' OR m.definition LIKE '%URt_RotaIsMerkeziveSureTespitTipi%' OR m.definition LIKE '%Opd_OperasyonSuresi%' ORDER BY o.name"
+$data.references=Read-Sql "SELECT IsM_Kodu AS code,IsM_Aciklama AS name,IsM_HizZamanBirimi AS timeUnit FROM dbo.IS_MERKEZLERI WHERE IsM_Kodu IN(N'J',N'T',N'K.O.',N'KSP',N'Db',N'Otec1',N'K',N'P.TAŞLAMA'); SELECT imgr_kod AS code,imgr_isim AS name FROM dbo.ISMERKEZI_GRUPLARI WHERE imgr_kod IN(N'J',N'T',N'K.O.',N'KSP',N'Db',N'Otec1',N'K',N'P.TAŞLAMA',N'BI01',N'BK01',N'TY01')"
+$data|ConvertTo-Json -Depth 7|Set-Content .local/MikroDesktop_SBACNC-M08-time-check.json -Encoding utf8
+[ordered]@{estimates=$data.estimates;productionModules=@($data.productionModules|Select-Object name,type_desc);references=$data.references}|ConvertTo-Json -Depth 5
+}finally{$c.Dispose()}

@@ -1,0 +1,7 @@
+import fs from 'node:fs';import {randomBytes,scryptSync} from 'node:crypto';import {resolve} from 'node:path';
+const dir=resolve('.local/lan');fs.mkdirSync(dir,{recursive:true});const file=resolve(dir,'config.json');
+if(fs.existsSync(file)){console.log('Mevcut LAN ayarları korundu.');process.exit(0);}
+const accounts=[['yonetici',['planlama','arge']],['planlama1',['planlama']],['planlama2',['planlama']],['planlama3',['planlama']],['arge1',['arge']],['arge2',['arge']]];
+const passwords=[];const users=accounts.map(([username,roles])=>{const password=randomBytes(18).toString('base64url'),salt=randomBytes(16).toString('hex');passwords.push({username,password,roles});return {username,roles,salt,passwordHash:scryptSync(password,salt,64).toString('hex')};});
+const config={host:'192.168.1.120',port:8443,subnet:'192.168.1.0/24',apiPort:3100,sessionHours:8,pfxPassphrase:randomBytes(32).toString('base64url'),users};fs.writeFileSync(file,JSON.stringify(config,null,2));
+fs.writeFileSync(resolve(dir,'ekip-giris-bilgileri.txt'),'MCi yerel ağ test erişimi\r\nAdres: https://192.168.1.120:8443\r\n\r\n'+passwords.map(u=>u.username+'\r\nŞifre: '+u.password+'\r\nYetki: '+u.roles.join(', ')+'\r\n').join('\r\n')+'\r\nYalnız ilgili kişiye kendi hesabını iletin. yonetici hesabını ekip geneline dağıtmayın. Bu dosya özel şifreler içerir.\r\n');console.log('6 hesap oluşturuldu; şifreler yalnız yerel giriş bilgileri dosyasına kaydedildi.');

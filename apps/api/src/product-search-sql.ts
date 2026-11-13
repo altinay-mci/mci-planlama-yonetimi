@@ -1,0 +1,4 @@
+import type {DataSource} from 'typeorm';
+/** Resolve aliases before the card query, so SQL never repeats a JSON scan per card. */
+export async function productionOrderIds(data:DataSource,q:string){const pattern='%'+q.trim().replace(/[!%_\[\]]/g,'!$&')+'%';const rows=await data.query("SELECT l.blankId,l.semiId FROM [Product] p JOIN [ProductionLink] l ON l.productId=p.id WHERE JSON_VALUE(p.dataJson,'$.orderCode') LIKE @0 ESCAPE '!' OR JSON_VALUE(p.dataJson,'$.shortCode') LIKE @0 ESCAPE '!'",[pattern]);return JSON.stringify([...new Set(rows.flatMap((r:any)=>[r.blankId,r.semiId]).filter(Boolean))])}
+export function productionOrderCodeSql(alias:string){if(!/^[a-z]+$/i.test(alias))throw Error('Invalid internal alias');return `(${alias}.id IN(SELECT TRY_CONVERT(uniqueidentifier,[value]) FROM OPENJSON(:orderIds)))`}

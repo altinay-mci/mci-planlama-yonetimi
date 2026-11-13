@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {ProductionRequestsService} from '../apps/api/dist/production-requests.service.js';
+const service=new ProductionRequestsService({},{});
+let lookups=[];
+const client=(configured,previous)=>({read:async q=>{lookups.push(q);return q.includes('FROM dbo.URUNLER')?configured:previous;}});
+assert.equal((await service.defaultDepot(client([{id:4,name:'Üretim'}],[{id:5}]),'P')).id,4);assert.equal(lookups.length,1);
+assert.equal((await service.defaultDepot(client([],[{id:5,name:'Yarı mamul'}]),'P')).id,5);
+await assert.rejects(service.defaultDepot(client([],[]),'P'),/Otomatik depo/);
+await assert.rejects(service.defaultDepot(client([{id:1},{id:2}],[]),'P'),/tutarsız/);
+console.log('PASS: product-card depot first, same-product valid output depot fallback, missing/ambiguous depot blocks; no UI choice or ERP writes.');

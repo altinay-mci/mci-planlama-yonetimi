@@ -1,0 +1,2852 @@
+[
+  {
+    "name": "M · Metrik",
+    "threadSystem": "M",
+    "components": [
+      {
+        "key": "mainGroup",
+        "label": "Ürün Ana Grup Kodu",
+        "width": 3,
+        "fixed": "180"
+      },
+      {
+        "key": "series",
+        "label": "Katalog Serisi",
+        "width": 1,
+        "options": [
+          {
+            "id": "4",
+            "code": "4",
+            "label": "TI-HSS-E",
+            "en": "TI-HSS-E"
+          },
+          {
+            "id": "5",
+            "code": "5",
+            "label": "TI-HSS-E-PM",
+            "en": "TI-HSS-E-PM"
+          },
+          {
+            "id": "6",
+            "code": "6",
+            "label": "HC HSS-E-PM",
+            "en": "HC HSS-E-PM"
+          },
+          {
+            "id": "7",
+            "code": "7",
+            "label": "SP-HSS-E",
+            "en": "SP-HSS-E"
+          }
+        ]
+      },
+      {
+        "key": "flute",
+        "label": "Kanal / Kılavuz Tipi",
+        "width": 1,
+        "options": [
+          {
+            "id": "4",
+            "code": "4",
+            "label": "Helix"
+          },
+          {
+            "id": "5",
+            "code": "5",
+            "label": "Straight"
+          },
+          {
+            "id": "6",
+            "code": "6",
+            "label": "Straight Gun Point"
+          },
+          {
+            "id": "7",
+            "code": "7",
+            "label": "Former Fluteless"
+          },
+          {
+            "id": "8",
+            "code": "8",
+            "label": "Former with Oil Groove"
+          }
+        ]
+      },
+      {
+        "key": "thread",
+        "label": "Diş Tipi",
+        "width": 1,
+        "fixed": "7"
+      },
+      {
+        "key": "coating",
+        "label": "Kaplama",
+        "width": 1,
+        "options": [
+          {
+            "id": "0",
+            "code": "0",
+            "label": "BF"
+          },
+          {
+            "id": "1",
+            "code": "1",
+            "label": "TiN"
+          },
+          {
+            "id": "2",
+            "code": "2",
+            "label": "AlCrN"
+          },
+          {
+            "id": "3",
+            "code": "3",
+            "label": "TiCN"
+          },
+          {
+            "id": "4",
+            "code": "4",
+            "label": "AlTiCrN"
+          },
+          {
+            "id": "5",
+            "code": "5",
+            "label": "Alcronos"
+          },
+          {
+            "id": "6",
+            "code": "6",
+            "label": "TiALN"
+          },
+          {
+            "id": "7",
+            "code": "7",
+            "label": "Mayura"
+          }
+        ]
+      },
+      {
+        "key": "form",
+        "label": "Form",
+        "width": 1,
+        "options": [
+          {
+            "id": "1",
+            "code": "1",
+            "label": "Form A"
+          },
+          {
+            "id": "2",
+            "code": "2",
+            "label": "Form B"
+          },
+          {
+            "id": "3",
+            "code": "3",
+            "label": "Form C"
+          },
+          {
+            "id": "4",
+            "code": "4",
+            "label": "Form D"
+          },
+          {
+            "id": "5",
+            "code": "5",
+            "label": "Form E"
+          },
+          {
+            "id": "6",
+            "code": "6",
+            "label": "Form F"
+          }
+        ]
+      },
+      {
+        "key": "blank",
+        "label": "Blank / DIN",
+        "width": 1,
+        "options": [
+          {
+            "id": "1",
+            "code": "1",
+            "label": "DIN 376"
+          },
+          {
+            "id": "2",
+            "code": "2",
+            "label": "DIN 371"
+          },
+          {
+            "id": "3",
+            "code": "3",
+            "label": "DIN 374"
+          },
+          {
+            "id": "4",
+            "code": "4",
+            "label": "DIN 5156"
+          }
+        ]
+      },
+      {
+        "key": "tolerance",
+        "label": "Tolerans",
+        "width": 2,
+        "options": [
+          {
+            "id": "01",
+            "code": "01",
+            "label": "2B"
+          },
+          {
+            "id": "02",
+            "code": "02",
+            "label": "2BX"
+          },
+          {
+            "id": "03",
+            "code": "03",
+            "label": "3BX"
+          },
+          {
+            "id": "04",
+            "code": "04",
+            "label": "4HX"
+          },
+          {
+            "id": "05",
+            "code": "05",
+            "label": "6GX"
+          },
+          {
+            "id": "06",
+            "code": "06",
+            "label": "6H Mod"
+          },
+          {
+            "id": "07",
+            "code": "07",
+            "label": "6H +0,1"
+          },
+          {
+            "id": "08",
+            "code": "08",
+            "label": "6HX"
+          },
+          {
+            "id": "09",
+            "code": "09",
+            "label": "7GX"
+          },
+          {
+            "id": "10",
+            "code": "10",
+            "label": "D10"
+          },
+          {
+            "id": "11",
+            "code": "11",
+            "label": "D11"
+          },
+          {
+            "id": "12",
+            "code": "12",
+            "label": "D12"
+          },
+          {
+            "id": "13",
+            "code": "13",
+            "label": "D13"
+          },
+          {
+            "id": "14",
+            "code": "14",
+            "label": "ISO1X/4HX"
+          },
+          {
+            "id": "15",
+            "code": "15",
+            "label": "ISO2X/6HX"
+          },
+          {
+            "id": "16",
+            "code": "16",
+            "label": "ISO3X/6GX"
+          },
+          {
+            "id": "17",
+            "code": "17",
+            "label": "7G"
+          },
+          {
+            "id": "18",
+            "code": "18",
+            "label": "ISO2/6H"
+          },
+          {
+            "id": "19",
+            "code": "19",
+            "label": "ISO1/4H"
+          },
+          {
+            "id": "20",
+            "code": "20",
+            "label": "ISO3/6G"
+          },
+          {
+            "id": "21",
+            "code": "21",
+            "label": "6HX +0,05"
+          },
+          {
+            "id": "22",
+            "code": "22",
+            "label": "ISO2/6H +0,05"
+          }
+        ]
+      },
+      {
+        "key": "pitch",
+        "label": "Hatve Kodu",
+        "width": 2,
+        "fixed": "00"
+      },
+      {
+        "key": "diameter",
+        "label": "Çap / Diş Ölçüsü",
+        "width": 2,
+        "variable": true
+      }
+    ],
+    "diameters": [
+      {
+        "key": "M01",
+        "label": "M01",
+        "code": "01",
+        "order": "1.000"
+      },
+      {
+        "key": "M02",
+        "label": "M02",
+        "code": "02",
+        "order": "2.000"
+      },
+      {
+        "key": "M2.5",
+        "label": "M2,5",
+        "code": "02,5",
+        "order": "2.500"
+      },
+      {
+        "key": "M03",
+        "label": "M03",
+        "code": "03",
+        "order": "3.000"
+      },
+      {
+        "key": "M04",
+        "label": "M04",
+        "code": "04",
+        "order": "4.000"
+      },
+      {
+        "key": "M05",
+        "label": "M05",
+        "code": "05",
+        "order": "5.000"
+      },
+      {
+        "key": "M06",
+        "label": "M06",
+        "code": "06",
+        "order": "6.000"
+      },
+      {
+        "key": "M07",
+        "label": "M07",
+        "code": "07",
+        "order": "7.000"
+      },
+      {
+        "key": "M08",
+        "label": "M08",
+        "code": "08",
+        "order": "8.000"
+      },
+      {
+        "key": "M09",
+        "label": "M09",
+        "code": "09",
+        "order": "9.000"
+      },
+      {
+        "key": "M10",
+        "label": "M10",
+        "code": "10",
+        "order": "10.000"
+      },
+      {
+        "key": "M11",
+        "label": "M11",
+        "code": "11",
+        "order": "11.000"
+      },
+      {
+        "key": "M12",
+        "label": "M12",
+        "code": "12",
+        "order": "12.000"
+      },
+      {
+        "key": "M13",
+        "label": "M13",
+        "code": "13",
+        "order": "13.000"
+      },
+      {
+        "key": "M14",
+        "label": "M14",
+        "code": "14",
+        "order": "14.000"
+      },
+      {
+        "key": "M15",
+        "label": "M15",
+        "code": "15",
+        "order": "15.000"
+      },
+      {
+        "key": "M16",
+        "label": "M16",
+        "code": "16",
+        "order": "16.000"
+      },
+      {
+        "key": "M17",
+        "label": "M17",
+        "code": "17",
+        "order": "17.000"
+      },
+      {
+        "key": "M18",
+        "label": "M18",
+        "code": "18",
+        "order": "18.000"
+      },
+      {
+        "key": "M19",
+        "label": "M19",
+        "code": "19",
+        "order": "19.000"
+      },
+      {
+        "key": "M20",
+        "label": "M20",
+        "code": "20",
+        "order": "20.000"
+      },
+      {
+        "key": "M21",
+        "label": "M21",
+        "code": "21",
+        "order": "21.000"
+      },
+      {
+        "key": "M22",
+        "label": "M22",
+        "code": "22",
+        "order": "22.000"
+      },
+      {
+        "key": "M23",
+        "label": "M23",
+        "code": "23",
+        "order": "23.000"
+      },
+      {
+        "key": "M24",
+        "label": "M24",
+        "code": "24",
+        "order": "24.000"
+      },
+      {
+        "key": "M25",
+        "label": "M25",
+        "code": "25",
+        "order": "25.000"
+      },
+      {
+        "key": "M26",
+        "label": "M26",
+        "code": "26",
+        "order": "26.000"
+      },
+      {
+        "key": "M27",
+        "label": "M27",
+        "code": "27",
+        "order": "27.000"
+      },
+      {
+        "key": "M28",
+        "label": "M28",
+        "code": "28",
+        "order": "28.000"
+      },
+      {
+        "key": "M29",
+        "label": "M29",
+        "code": "29",
+        "order": "29.000"
+      },
+      {
+        "key": "M30",
+        "label": "M30",
+        "code": "30",
+        "order": "30.000"
+      },
+      {
+        "key": "M31",
+        "label": "M31",
+        "code": "31",
+        "order": "31.000"
+      },
+      {
+        "key": "M32",
+        "label": "M32",
+        "code": "32",
+        "order": "32.000"
+      },
+      {
+        "key": "M33",
+        "label": "M33",
+        "code": "33",
+        "order": "33.000"
+      },
+      {
+        "key": "M34",
+        "label": "M34",
+        "code": "34",
+        "order": "34.000"
+      },
+      {
+        "key": "M35",
+        "label": "M35",
+        "code": "35",
+        "order": "35.000"
+      },
+      {
+        "key": "M36",
+        "label": "M36",
+        "code": "36",
+        "order": "36.000"
+      },
+      {
+        "key": "M37",
+        "label": "M37",
+        "code": "37",
+        "order": "37.000"
+      },
+      {
+        "key": "M38",
+        "label": "M38",
+        "code": "38",
+        "order": "38.000"
+      },
+      {
+        "key": "M39",
+        "label": "M39",
+        "code": "39",
+        "order": "39.000"
+      },
+      {
+        "key": "M40",
+        "label": "M40",
+        "code": "40",
+        "order": "40.000"
+      },
+      {
+        "key": "M41",
+        "label": "M41",
+        "code": "41",
+        "order": "41.000"
+      },
+      {
+        "key": "M42",
+        "label": "M42",
+        "code": "42",
+        "order": "42.000"
+      },
+      {
+        "key": "M43",
+        "label": "M43",
+        "code": "43",
+        "order": "43.000"
+      },
+      {
+        "key": "M44",
+        "label": "M44",
+        "code": "44",
+        "order": "44.000"
+      },
+      {
+        "key": "M45",
+        "label": "M45",
+        "code": "45",
+        "order": "45.000"
+      },
+      {
+        "key": "M46",
+        "label": "M46",
+        "code": "46",
+        "order": "46.000"
+      },
+      {
+        "key": "M47",
+        "label": "M47",
+        "code": "47",
+        "order": "47.000"
+      },
+      {
+        "key": "M48",
+        "label": "M48",
+        "code": "48",
+        "order": "48.000"
+      },
+      {
+        "key": "M49",
+        "label": "M49",
+        "code": "49",
+        "order": "49.000"
+      },
+      {
+        "key": "M50",
+        "label": "M50",
+        "code": "50",
+        "order": "50.000"
+      },
+      {
+        "key": "M51",
+        "label": "M51",
+        "code": "51",
+        "order": "51.000"
+      },
+      {
+        "key": "M52",
+        "label": "M52",
+        "code": "52",
+        "order": "52.000"
+      },
+      {
+        "key": "M53",
+        "label": "M53",
+        "code": "53",
+        "order": "53.000"
+      },
+      {
+        "key": "M54",
+        "label": "M54",
+        "code": "54",
+        "order": "54.000"
+      },
+      {
+        "key": "M55",
+        "label": "M55",
+        "code": "55",
+        "order": "55.000"
+      },
+      {
+        "key": "M56",
+        "label": "M56",
+        "code": "56",
+        "order": "56.000"
+      },
+      {
+        "key": "M57",
+        "label": "M57",
+        "code": "57",
+        "order": "57.000"
+      },
+      {
+        "key": "M58",
+        "label": "M58",
+        "code": "58",
+        "order": "58.000"
+      },
+      {
+        "key": "M59",
+        "label": "M59",
+        "code": "59",
+        "order": "59.000"
+      },
+      {
+        "key": "M60",
+        "label": "M60",
+        "code": "60",
+        "order": "60.000"
+      }
+    ],
+    "articleFields": [
+      "series",
+      "flute",
+      "thread",
+      "coating",
+      "form",
+      "blank",
+      "tolerance"
+    ],
+    "fineMetric": false,
+    "pitchOrderCodes": {
+      "01": "003",
+      "02": "004",
+      "03": "005",
+      "04": "006",
+      "05": "007",
+      "07": "008"
+    },
+    "nameTemplateTr": "{tapType} {material} / {hole} / {size} / {toleranceName} / {directionName} / {blank} / {coatingBlock}{coolingBlock}{form}",
+    "nameTemplateEn": "{tapTypeEn} {material} / {holeEn} / {size} / {toleranceName} / {directionNameEn} / {blank} / {coatingBlock}{coolingBlockEn}{form}",
+    "formCompatibility": {
+      "4": [
+        "3",
+        "5"
+      ],
+      "5": [
+        "3",
+        "5"
+      ],
+      "6": [
+        "2"
+      ],
+      "7": [
+        "3"
+      ],
+      "8": [
+        "3"
+      ]
+    }
+  },
+  {
+    "name": "MF · Metrik İnce Diş",
+    "threadSystem": "MF",
+    "components": [
+      {
+        "key": "mainGroup",
+        "label": "Ürün Ana Grup Kodu",
+        "width": 3,
+        "fixed": "180"
+      },
+      {
+        "key": "series",
+        "label": "Katalog Serisi",
+        "width": 1,
+        "options": [
+          {
+            "id": "4",
+            "code": "4",
+            "label": "TI-HSS-E",
+            "en": "TI-HSS-E"
+          },
+          {
+            "id": "5",
+            "code": "5",
+            "label": "TI-HSS-E-PM",
+            "en": "TI-HSS-E-PM"
+          },
+          {
+            "id": "6",
+            "code": "6",
+            "label": "HC HSS-E-PM",
+            "en": "HC HSS-E-PM"
+          },
+          {
+            "id": "7",
+            "code": "7",
+            "label": "SP-HSS-E",
+            "en": "SP-HSS-E"
+          }
+        ]
+      },
+      {
+        "key": "flute",
+        "label": "Kanal / Kılavuz Tipi",
+        "width": 1,
+        "options": [
+          {
+            "id": "4",
+            "code": "4",
+            "label": "Helix"
+          },
+          {
+            "id": "5",
+            "code": "5",
+            "label": "Straight"
+          },
+          {
+            "id": "6",
+            "code": "6",
+            "label": "Straight Gun Point"
+          },
+          {
+            "id": "7",
+            "code": "7",
+            "label": "Former Fluteless"
+          },
+          {
+            "id": "8",
+            "code": "8",
+            "label": "Former with Oil Groove"
+          }
+        ]
+      },
+      {
+        "key": "thread",
+        "label": "Diş Tipi",
+        "width": 1,
+        "fixed": "8"
+      },
+      {
+        "key": "coating",
+        "label": "Kaplama",
+        "width": 1,
+        "options": [
+          {
+            "id": "0",
+            "code": "0",
+            "label": "BF"
+          },
+          {
+            "id": "1",
+            "code": "1",
+            "label": "TiN"
+          },
+          {
+            "id": "2",
+            "code": "2",
+            "label": "AlCrN"
+          },
+          {
+            "id": "3",
+            "code": "3",
+            "label": "TiCN"
+          },
+          {
+            "id": "4",
+            "code": "4",
+            "label": "AlTiCrN"
+          },
+          {
+            "id": "5",
+            "code": "5",
+            "label": "Alcronos"
+          },
+          {
+            "id": "6",
+            "code": "6",
+            "label": "TiALN"
+          },
+          {
+            "id": "7",
+            "code": "7",
+            "label": "Mayura"
+          }
+        ]
+      },
+      {
+        "key": "form",
+        "label": "Form",
+        "width": 1,
+        "options": [
+          {
+            "id": "1",
+            "code": "1",
+            "label": "Form A"
+          },
+          {
+            "id": "2",
+            "code": "2",
+            "label": "Form B"
+          },
+          {
+            "id": "3",
+            "code": "3",
+            "label": "Form C"
+          },
+          {
+            "id": "4",
+            "code": "4",
+            "label": "Form D"
+          },
+          {
+            "id": "5",
+            "code": "5",
+            "label": "Form E"
+          },
+          {
+            "id": "6",
+            "code": "6",
+            "label": "Form F"
+          }
+        ]
+      },
+      {
+        "key": "blank",
+        "label": "Blank / DIN",
+        "width": 1,
+        "options": [
+          {
+            "id": "1",
+            "code": "1",
+            "label": "DIN 376"
+          },
+          {
+            "id": "2",
+            "code": "2",
+            "label": "DIN 371"
+          },
+          {
+            "id": "3",
+            "code": "3",
+            "label": "DIN 374"
+          },
+          {
+            "id": "4",
+            "code": "4",
+            "label": "DIN 5156"
+          }
+        ]
+      },
+      {
+        "key": "tolerance",
+        "label": "Tolerans",
+        "width": 2,
+        "options": [
+          {
+            "id": "01",
+            "code": "01",
+            "label": "2B"
+          },
+          {
+            "id": "02",
+            "code": "02",
+            "label": "2BX"
+          },
+          {
+            "id": "03",
+            "code": "03",
+            "label": "3BX"
+          },
+          {
+            "id": "04",
+            "code": "04",
+            "label": "4HX"
+          },
+          {
+            "id": "05",
+            "code": "05",
+            "label": "6GX"
+          },
+          {
+            "id": "06",
+            "code": "06",
+            "label": "6H Mod"
+          },
+          {
+            "id": "07",
+            "code": "07",
+            "label": "6H +0,1"
+          },
+          {
+            "id": "08",
+            "code": "08",
+            "label": "6HX"
+          },
+          {
+            "id": "09",
+            "code": "09",
+            "label": "7GX"
+          },
+          {
+            "id": "10",
+            "code": "10",
+            "label": "D10"
+          },
+          {
+            "id": "11",
+            "code": "11",
+            "label": "D11"
+          },
+          {
+            "id": "12",
+            "code": "12",
+            "label": "D12"
+          },
+          {
+            "id": "13",
+            "code": "13",
+            "label": "D13"
+          },
+          {
+            "id": "14",
+            "code": "14",
+            "label": "ISO1X/4HX"
+          },
+          {
+            "id": "15",
+            "code": "15",
+            "label": "ISO2X/6HX"
+          },
+          {
+            "id": "16",
+            "code": "16",
+            "label": "ISO3X/6GX"
+          },
+          {
+            "id": "17",
+            "code": "17",
+            "label": "7G"
+          },
+          {
+            "id": "18",
+            "code": "18",
+            "label": "ISO2/6H"
+          },
+          {
+            "id": "19",
+            "code": "19",
+            "label": "ISO1/4H"
+          },
+          {
+            "id": "20",
+            "code": "20",
+            "label": "ISO3/6G"
+          },
+          {
+            "id": "21",
+            "code": "21",
+            "label": "6HX +0,05"
+          },
+          {
+            "id": "22",
+            "code": "22",
+            "label": "ISO2/6H +0,05"
+          }
+        ]
+      },
+      {
+        "key": "pitch",
+        "label": "Hatve",
+        "width": 2,
+        "options": [
+          {
+            "id": "01",
+            "code": "01",
+            "label": "0,50 mm"
+          },
+          {
+            "id": "02",
+            "code": "02",
+            "label": "0,75 mm"
+          },
+          {
+            "id": "03",
+            "code": "03",
+            "label": "1,00 mm"
+          },
+          {
+            "id": "04",
+            "code": "04",
+            "label": "1,25 mm"
+          },
+          {
+            "id": "05",
+            "code": "05",
+            "label": "1,50 mm"
+          },
+          {
+            "id": "07",
+            "code": "07",
+            "label": "2,00 mm"
+          }
+        ]
+      },
+      {
+        "key": "diameter",
+        "label": "Çap / Diş Ölçüsü",
+        "width": 2,
+        "variable": true
+      }
+    ],
+    "diameters": [
+      {
+        "key": "M01",
+        "label": "M01",
+        "code": "01",
+        "order": "1.000"
+      },
+      {
+        "key": "M02",
+        "label": "M02",
+        "code": "02",
+        "order": "2.000"
+      },
+      {
+        "key": "M03",
+        "label": "M03",
+        "code": "03",
+        "order": "3.000"
+      },
+      {
+        "key": "M04",
+        "label": "M04",
+        "code": "04",
+        "order": "4.000"
+      },
+      {
+        "key": "M05",
+        "label": "M05",
+        "code": "05",
+        "order": "5.000"
+      },
+      {
+        "key": "M06",
+        "label": "M06",
+        "code": "06",
+        "order": "6.000"
+      },
+      {
+        "key": "M07",
+        "label": "M07",
+        "code": "07",
+        "order": "7.000"
+      },
+      {
+        "key": "M08",
+        "label": "M08",
+        "code": "08",
+        "order": "8.000"
+      },
+      {
+        "key": "M09",
+        "label": "M09",
+        "code": "09",
+        "order": "9.000"
+      },
+      {
+        "key": "M10",
+        "label": "M10",
+        "code": "10",
+        "order": "10.000"
+      },
+      {
+        "key": "M11",
+        "label": "M11",
+        "code": "11",
+        "order": "11.000"
+      },
+      {
+        "key": "M12",
+        "label": "M12",
+        "code": "12",
+        "order": "12.000"
+      },
+      {
+        "key": "M13",
+        "label": "M13",
+        "code": "13",
+        "order": "13.000"
+      },
+      {
+        "key": "M14",
+        "label": "M14",
+        "code": "14",
+        "order": "14.000"
+      },
+      {
+        "key": "M15",
+        "label": "M15",
+        "code": "15",
+        "order": "15.000"
+      },
+      {
+        "key": "M16",
+        "label": "M16",
+        "code": "16",
+        "order": "16.000"
+      },
+      {
+        "key": "M17",
+        "label": "M17",
+        "code": "17",
+        "order": "17.000"
+      },
+      {
+        "key": "M18",
+        "label": "M18",
+        "code": "18",
+        "order": "18.000"
+      },
+      {
+        "key": "M19",
+        "label": "M19",
+        "code": "19",
+        "order": "19.000"
+      },
+      {
+        "key": "M20",
+        "label": "M20",
+        "code": "20",
+        "order": "20.000"
+      },
+      {
+        "key": "M21",
+        "label": "M21",
+        "code": "21",
+        "order": "21.000"
+      },
+      {
+        "key": "M22",
+        "label": "M22",
+        "code": "22",
+        "order": "22.000"
+      },
+      {
+        "key": "M23",
+        "label": "M23",
+        "code": "23",
+        "order": "23.000"
+      },
+      {
+        "key": "M24",
+        "label": "M24",
+        "code": "24",
+        "order": "24.000"
+      },
+      {
+        "key": "M25",
+        "label": "M25",
+        "code": "25",
+        "order": "25.000"
+      },
+      {
+        "key": "M26",
+        "label": "M26",
+        "code": "26",
+        "order": "26.000"
+      },
+      {
+        "key": "M27",
+        "label": "M27",
+        "code": "27",
+        "order": "27.000"
+      },
+      {
+        "key": "M28",
+        "label": "M28",
+        "code": "28",
+        "order": "28.000"
+      },
+      {
+        "key": "M29",
+        "label": "M29",
+        "code": "29",
+        "order": "29.000"
+      },
+      {
+        "key": "M30",
+        "label": "M30",
+        "code": "30",
+        "order": "30.000"
+      },
+      {
+        "key": "M31",
+        "label": "M31",
+        "code": "31",
+        "order": "31.000"
+      },
+      {
+        "key": "M32",
+        "label": "M32",
+        "code": "32",
+        "order": "32.000"
+      },
+      {
+        "key": "M33",
+        "label": "M33",
+        "code": "33",
+        "order": "33.000"
+      },
+      {
+        "key": "M34",
+        "label": "M34",
+        "code": "34",
+        "order": "34.000"
+      },
+      {
+        "key": "M35",
+        "label": "M35",
+        "code": "35",
+        "order": "35.000"
+      },
+      {
+        "key": "M36",
+        "label": "M36",
+        "code": "36",
+        "order": "36.000"
+      },
+      {
+        "key": "M37",
+        "label": "M37",
+        "code": "37",
+        "order": "37.000"
+      },
+      {
+        "key": "M38",
+        "label": "M38",
+        "code": "38",
+        "order": "38.000"
+      },
+      {
+        "key": "M39",
+        "label": "M39",
+        "code": "39",
+        "order": "39.000"
+      },
+      {
+        "key": "M40",
+        "label": "M40",
+        "code": "40",
+        "order": "40.000"
+      },
+      {
+        "key": "M41",
+        "label": "M41",
+        "code": "41",
+        "order": "41.000"
+      },
+      {
+        "key": "M42",
+        "label": "M42",
+        "code": "42",
+        "order": "42.000"
+      },
+      {
+        "key": "M43",
+        "label": "M43",
+        "code": "43",
+        "order": "43.000"
+      },
+      {
+        "key": "M44",
+        "label": "M44",
+        "code": "44",
+        "order": "44.000"
+      },
+      {
+        "key": "M45",
+        "label": "M45",
+        "code": "45",
+        "order": "45.000"
+      },
+      {
+        "key": "M46",
+        "label": "M46",
+        "code": "46",
+        "order": "46.000"
+      },
+      {
+        "key": "M47",
+        "label": "M47",
+        "code": "47",
+        "order": "47.000"
+      },
+      {
+        "key": "M48",
+        "label": "M48",
+        "code": "48",
+        "order": "48.000"
+      },
+      {
+        "key": "M49",
+        "label": "M49",
+        "code": "49",
+        "order": "49.000"
+      },
+      {
+        "key": "M50",
+        "label": "M50",
+        "code": "50",
+        "order": "50.000"
+      },
+      {
+        "key": "M51",
+        "label": "M51",
+        "code": "51",
+        "order": "51.000"
+      },
+      {
+        "key": "M52",
+        "label": "M52",
+        "code": "52",
+        "order": "52.000"
+      },
+      {
+        "key": "M53",
+        "label": "M53",
+        "code": "53",
+        "order": "53.000"
+      },
+      {
+        "key": "M54",
+        "label": "M54",
+        "code": "54",
+        "order": "54.000"
+      },
+      {
+        "key": "M55",
+        "label": "M55",
+        "code": "55",
+        "order": "55.000"
+      },
+      {
+        "key": "M56",
+        "label": "M56",
+        "code": "56",
+        "order": "56.000"
+      },
+      {
+        "key": "M57",
+        "label": "M57",
+        "code": "57",
+        "order": "57.000"
+      },
+      {
+        "key": "M58",
+        "label": "M58",
+        "code": "58",
+        "order": "58.000"
+      },
+      {
+        "key": "M59",
+        "label": "M59",
+        "code": "59",
+        "order": "59.000"
+      },
+      {
+        "key": "M60",
+        "label": "M60",
+        "code": "60",
+        "order": "60.000"
+      }
+    ],
+    "articleFields": [
+      "series",
+      "flute",
+      "thread",
+      "coating",
+      "form",
+      "blank",
+      "tolerance"
+    ],
+    "fineMetric": true,
+    "pitchOrderCodes": {
+      "01": "003",
+      "02": "004",
+      "03": "005",
+      "04": "006",
+      "05": "007",
+      "07": "008"
+    },
+    "nameTemplateTr": "{tapType} {material} / {hole} / {size} / {toleranceName} / {directionName} / {blank} / {coatingBlock}{coolingBlock}{form}",
+    "nameTemplateEn": "{tapTypeEn} {material} / {holeEn} / {size} / {toleranceName} / {directionNameEn} / {blank} / {coatingBlock}{coolingBlockEn}{form}",
+    "formCompatibility": {
+      "4": [
+        "3",
+        "5"
+      ],
+      "5": [
+        "3",
+        "5"
+      ],
+      "6": [
+        "2"
+      ],
+      "7": [
+        "3"
+      ],
+      "8": [
+        "3"
+      ]
+    }
+  },
+  {
+    "name": "UNC · Kılavuz",
+    "threadSystem": "UNC",
+    "components": [
+      {
+        "key": "mainGroup",
+        "label": "Ürün Ana Grup Kodu",
+        "width": 3,
+        "fixed": "180"
+      },
+      {
+        "key": "series",
+        "label": "Katalog Serisi",
+        "width": 1,
+        "options": [
+          {
+            "id": "4",
+            "code": "4",
+            "label": "TI-HSS-E",
+            "en": "TI-HSS-E"
+          },
+          {
+            "id": "5",
+            "code": "5",
+            "label": "TI-HSS-E-PM",
+            "en": "TI-HSS-E-PM"
+          },
+          {
+            "id": "6",
+            "code": "6",
+            "label": "HC HSS-E-PM",
+            "en": "HC HSS-E-PM"
+          },
+          {
+            "id": "7",
+            "code": "7",
+            "label": "SP-HSS-E",
+            "en": "SP-HSS-E"
+          }
+        ]
+      },
+      {
+        "key": "flute",
+        "label": "Kanal / Kılavuz Tipi",
+        "width": 1,
+        "options": [
+          {
+            "id": "4",
+            "code": "4",
+            "label": "Helix"
+          },
+          {
+            "id": "5",
+            "code": "5",
+            "label": "Straight"
+          },
+          {
+            "id": "6",
+            "code": "6",
+            "label": "Straight Gun Point"
+          },
+          {
+            "id": "7",
+            "code": "7",
+            "label": "Former Fluteless"
+          },
+          {
+            "id": "8",
+            "code": "8",
+            "label": "Former with Oil Groove"
+          }
+        ]
+      },
+      {
+        "key": "thread",
+        "label": "Diş Tipi",
+        "width": 1,
+        "fixed": "5"
+      },
+      {
+        "key": "coating",
+        "label": "Kaplama",
+        "width": 1,
+        "options": [
+          {
+            "id": "0",
+            "code": "0",
+            "label": "BF"
+          },
+          {
+            "id": "1",
+            "code": "1",
+            "label": "TiN"
+          },
+          {
+            "id": "2",
+            "code": "2",
+            "label": "AlCrN"
+          },
+          {
+            "id": "3",
+            "code": "3",
+            "label": "TiCN"
+          },
+          {
+            "id": "4",
+            "code": "4",
+            "label": "AlTiCrN"
+          },
+          {
+            "id": "5",
+            "code": "5",
+            "label": "Alcronos"
+          },
+          {
+            "id": "6",
+            "code": "6",
+            "label": "TiALN"
+          },
+          {
+            "id": "7",
+            "code": "7",
+            "label": "Mayura"
+          }
+        ]
+      },
+      {
+        "key": "form",
+        "label": "Form",
+        "width": 1,
+        "options": [
+          {
+            "id": "1",
+            "code": "1",
+            "label": "Form A"
+          },
+          {
+            "id": "2",
+            "code": "2",
+            "label": "Form B"
+          },
+          {
+            "id": "3",
+            "code": "3",
+            "label": "Form C"
+          },
+          {
+            "id": "4",
+            "code": "4",
+            "label": "Form D"
+          },
+          {
+            "id": "5",
+            "code": "5",
+            "label": "Form E"
+          },
+          {
+            "id": "6",
+            "code": "6",
+            "label": "Form F"
+          }
+        ]
+      },
+      {
+        "key": "blank",
+        "label": "Blank / DIN",
+        "width": 1,
+        "options": [
+          {
+            "id": "1",
+            "code": "1",
+            "label": "DIN 376"
+          },
+          {
+            "id": "2",
+            "code": "2",
+            "label": "DIN 371"
+          },
+          {
+            "id": "3",
+            "code": "3",
+            "label": "DIN 374"
+          },
+          {
+            "id": "4",
+            "code": "4",
+            "label": "DIN 5156"
+          }
+        ]
+      },
+      {
+        "key": "tolerance",
+        "label": "Tolerans",
+        "width": 2,
+        "options": [
+          {
+            "id": "23",
+            "code": "23",
+            "label": "2B"
+          },
+          {
+            "id": "24",
+            "code": "24",
+            "label": "2BX"
+          },
+          {
+            "id": "25",
+            "code": "25",
+            "label": "3BX"
+          }
+        ]
+      },
+      {
+        "key": "pitch",
+        "label": "Hatve Kodu",
+        "width": 2,
+        "derived": "diameterPitch"
+      },
+      {
+        "key": "diameter",
+        "label": "Çap / Diş Ölçüsü",
+        "width": 2,
+        "variable": true
+      }
+    ],
+    "diameters": [
+      {
+        "key": "7/16-14",
+        "label": "7/16-14",
+        "code": "09",
+        "order": "11.113",
+        "pitchCode": "46"
+      },
+      {
+        "key": "1/2-13",
+        "label": "1/2-13",
+        "code": "10",
+        "order": "12.700",
+        "pitchCode": "47"
+      },
+      {
+        "key": "9/16-12",
+        "label": "9/16-12",
+        "code": "11",
+        "order": "14.288",
+        "pitchCode": "48"
+      },
+      {
+        "key": "5/8-11",
+        "label": "5/8-11",
+        "code": "12",
+        "order": "15.875",
+        "pitchCode": "49"
+      },
+      {
+        "key": "3/4-10",
+        "label": "3/4-10",
+        "code": "13",
+        "order": "19.050",
+        "pitchCode": "50"
+      },
+      {
+        "key": "7/8-9",
+        "label": "7/8-9",
+        "code": "14",
+        "order": "22.225",
+        "pitchCode": "51"
+      },
+      {
+        "key": "1-8",
+        "label": "1-8",
+        "code": "15",
+        "order": "25.400",
+        "pitchCode": "52"
+      },
+      {
+        "key": "5-40",
+        "label": "5-40",
+        "code": "01",
+        "order": "3.175",
+        "pitchCode": "40"
+      },
+      {
+        "key": "6-32",
+        "label": "6-32",
+        "code": "02",
+        "order": "3.505",
+        "pitchCode": "41"
+      },
+      {
+        "key": "8-32",
+        "label": "8-32",
+        "code": "03",
+        "order": "4.166",
+        "pitchCode": "41"
+      },
+      {
+        "key": "10-24",
+        "label": "10-24",
+        "code": "04",
+        "order": "4.826",
+        "pitchCode": "42"
+      },
+      {
+        "key": "12-24",
+        "label": "12-24",
+        "code": "05",
+        "order": "5.486",
+        "pitchCode": "42"
+      },
+      {
+        "key": "1/4-20",
+        "label": "1/4-20",
+        "code": "06",
+        "order": "6.350",
+        "pitchCode": "43"
+      },
+      {
+        "key": "5/16-18",
+        "label": "5/16-18",
+        "code": "07",
+        "order": "7.938",
+        "pitchCode": "44"
+      },
+      {
+        "key": "3/8-16",
+        "label": "3/8-16",
+        "code": "08",
+        "order": "9.525",
+        "pitchCode": "45"
+      }
+    ],
+    "articleFields": [
+      "series",
+      "flute",
+      "thread",
+      "coating",
+      "form",
+      "blank",
+      "tolerance"
+    ],
+    "fineMetric": false,
+    "pitchOrderCodes": {
+      "01": "003",
+      "02": "004",
+      "03": "005",
+      "04": "006",
+      "05": "007",
+      "07": "008"
+    },
+    "nameTemplateTr": "{tapType} {material} / {hole} / {size} / {toleranceName} / {directionName} / {blank} / {coatingBlock}{coolingBlock}{form}",
+    "nameTemplateEn": "{tapTypeEn} {material} / {holeEn} / {size} / {toleranceName} / {directionNameEn} / {blank} / {coatingBlock}{coolingBlockEn}{form}",
+    "formCompatibility": {
+      "4": [
+        "3",
+        "5"
+      ],
+      "5": [
+        "3",
+        "5"
+      ],
+      "6": [
+        "2"
+      ],
+      "7": [
+        "3"
+      ],
+      "8": [
+        "3"
+      ]
+    }
+  },
+  {
+    "name": "UNF · Kılavuz",
+    "threadSystem": "UNF",
+    "components": [
+      {
+        "key": "mainGroup",
+        "label": "Ürün Ana Grup Kodu",
+        "width": 3,
+        "fixed": "180"
+      },
+      {
+        "key": "series",
+        "label": "Katalog Serisi",
+        "width": 1,
+        "options": [
+          {
+            "id": "4",
+            "code": "4",
+            "label": "TI-HSS-E",
+            "en": "TI-HSS-E"
+          },
+          {
+            "id": "5",
+            "code": "5",
+            "label": "TI-HSS-E-PM",
+            "en": "TI-HSS-E-PM"
+          },
+          {
+            "id": "6",
+            "code": "6",
+            "label": "HC HSS-E-PM",
+            "en": "HC HSS-E-PM"
+          },
+          {
+            "id": "7",
+            "code": "7",
+            "label": "SP-HSS-E",
+            "en": "SP-HSS-E"
+          }
+        ]
+      },
+      {
+        "key": "flute",
+        "label": "Kanal / Kılavuz Tipi",
+        "width": 1,
+        "options": [
+          {
+            "id": "4",
+            "code": "4",
+            "label": "Helix"
+          },
+          {
+            "id": "5",
+            "code": "5",
+            "label": "Straight"
+          },
+          {
+            "id": "6",
+            "code": "6",
+            "label": "Straight Gun Point"
+          },
+          {
+            "id": "7",
+            "code": "7",
+            "label": "Former Fluteless"
+          },
+          {
+            "id": "8",
+            "code": "8",
+            "label": "Former with Oil Groove"
+          }
+        ]
+      },
+      {
+        "key": "thread",
+        "label": "Diş Tipi",
+        "width": 1,
+        "fixed": "6"
+      },
+      {
+        "key": "coating",
+        "label": "Kaplama",
+        "width": 1,
+        "options": [
+          {
+            "id": "0",
+            "code": "0",
+            "label": "BF"
+          },
+          {
+            "id": "1",
+            "code": "1",
+            "label": "TiN"
+          },
+          {
+            "id": "2",
+            "code": "2",
+            "label": "AlCrN"
+          },
+          {
+            "id": "3",
+            "code": "3",
+            "label": "TiCN"
+          },
+          {
+            "id": "4",
+            "code": "4",
+            "label": "AlTiCrN"
+          },
+          {
+            "id": "5",
+            "code": "5",
+            "label": "Alcronos"
+          },
+          {
+            "id": "6",
+            "code": "6",
+            "label": "TiALN"
+          },
+          {
+            "id": "7",
+            "code": "7",
+            "label": "Mayura"
+          }
+        ]
+      },
+      {
+        "key": "form",
+        "label": "Form",
+        "width": 1,
+        "options": [
+          {
+            "id": "1",
+            "code": "1",
+            "label": "Form A"
+          },
+          {
+            "id": "2",
+            "code": "2",
+            "label": "Form B"
+          },
+          {
+            "id": "3",
+            "code": "3",
+            "label": "Form C"
+          },
+          {
+            "id": "4",
+            "code": "4",
+            "label": "Form D"
+          },
+          {
+            "id": "5",
+            "code": "5",
+            "label": "Form E"
+          },
+          {
+            "id": "6",
+            "code": "6",
+            "label": "Form F"
+          }
+        ]
+      },
+      {
+        "key": "blank",
+        "label": "Blank / DIN",
+        "width": 1,
+        "options": [
+          {
+            "id": "1",
+            "code": "1",
+            "label": "DIN 376"
+          },
+          {
+            "id": "2",
+            "code": "2",
+            "label": "DIN 371"
+          },
+          {
+            "id": "3",
+            "code": "3",
+            "label": "DIN 374"
+          },
+          {
+            "id": "4",
+            "code": "4",
+            "label": "DIN 5156"
+          }
+        ]
+      },
+      {
+        "key": "tolerance",
+        "label": "Tolerans",
+        "width": 2,
+        "options": [
+          {
+            "id": "23",
+            "code": "23",
+            "label": "2B"
+          },
+          {
+            "id": "24",
+            "code": "24",
+            "label": "2BX"
+          },
+          {
+            "id": "25",
+            "code": "25",
+            "label": "3BX"
+          }
+        ]
+      },
+      {
+        "key": "pitch",
+        "label": "Hatve Kodu",
+        "width": 2,
+        "derived": "diameterPitch"
+      },
+      {
+        "key": "diameter",
+        "label": "Çap / Diş Ölçüsü",
+        "width": 2,
+        "variable": true
+      }
+    ],
+    "diameters": [
+      {
+        "key": "10-32",
+        "label": "10-32",
+        "code": "01",
+        "order": "4.826",
+        "pitchCode": "53"
+      },
+      {
+        "key": "12-28",
+        "label": "12-28",
+        "code": "02",
+        "order": "5.486",
+        "pitchCode": "54"
+      },
+      {
+        "key": "1/4-28",
+        "label": "1/4-28",
+        "code": "03",
+        "order": "6.350",
+        "pitchCode": "54"
+      },
+      {
+        "key": "5/16-24",
+        "label": "5/16-24",
+        "code": "04",
+        "order": "7.938",
+        "pitchCode": "55"
+      },
+      {
+        "key": "3/8-24",
+        "label": "3/8-24",
+        "code": "05",
+        "order": "9.525",
+        "pitchCode": "55"
+      },
+      {
+        "key": "7/16-20",
+        "label": "7/16-20",
+        "code": "06",
+        "order": "11.113",
+        "pitchCode": "56"
+      },
+      {
+        "key": "1/2-20",
+        "label": "1/2-20",
+        "code": "07",
+        "order": "12.700",
+        "pitchCode": "56"
+      },
+      {
+        "key": "9/16-18",
+        "label": "9/16-18",
+        "code": "08",
+        "order": "14.288",
+        "pitchCode": "57"
+      },
+      {
+        "key": "5/8-18",
+        "label": "5/8-18",
+        "code": "09",
+        "order": "15.875",
+        "pitchCode": "57"
+      },
+      {
+        "key": "3/4-16",
+        "label": "3/4-16",
+        "code": "10",
+        "order": "19.050",
+        "pitchCode": "58"
+      },
+      {
+        "key": "7/8-14",
+        "label": "7/8-14",
+        "code": "11",
+        "order": "22.225",
+        "pitchCode": "59"
+      },
+      {
+        "key": "1-12",
+        "label": "1-12",
+        "code": "12",
+        "order": "25.400",
+        "pitchCode": "60"
+      }
+    ],
+    "articleFields": [
+      "series",
+      "flute",
+      "thread",
+      "coating",
+      "form",
+      "blank",
+      "tolerance"
+    ],
+    "fineMetric": false,
+    "pitchOrderCodes": {
+      "01": "003",
+      "02": "004",
+      "03": "005",
+      "04": "006",
+      "05": "007",
+      "07": "008"
+    },
+    "nameTemplateTr": "{tapType} {material} / {hole} / {size} / {toleranceName} / {directionName} / {blank} / {coatingBlock}{coolingBlock}{form}",
+    "nameTemplateEn": "{tapTypeEn} {material} / {holeEn} / {size} / {toleranceName} / {directionNameEn} / {blank} / {coatingBlock}{coolingBlockEn}{form}",
+    "formCompatibility": {
+      "4": [
+        "3",
+        "5"
+      ],
+      "5": [
+        "3",
+        "5"
+      ],
+      "6": [
+        "2"
+      ],
+      "7": [
+        "3"
+      ],
+      "8": [
+        "3"
+      ]
+    }
+  },
+  {
+    "name": "BSP · Kılavuz",
+    "threadSystem": "BSP",
+    "components": [
+      {
+        "key": "mainGroup",
+        "label": "Ürün Ana Grup Kodu",
+        "width": 3,
+        "fixed": "180"
+      },
+      {
+        "key": "series",
+        "label": "Katalog Serisi",
+        "width": 1,
+        "options": [
+          {
+            "id": "4",
+            "code": "4",
+            "label": "TI-HSS-E",
+            "en": "TI-HSS-E"
+          },
+          {
+            "id": "5",
+            "code": "5",
+            "label": "TI-HSS-E-PM",
+            "en": "TI-HSS-E-PM"
+          },
+          {
+            "id": "6",
+            "code": "6",
+            "label": "HC HSS-E-PM",
+            "en": "HC HSS-E-PM"
+          },
+          {
+            "id": "7",
+            "code": "7",
+            "label": "SP-HSS-E",
+            "en": "SP-HSS-E"
+          }
+        ]
+      },
+      {
+        "key": "flute",
+        "label": "Kanal / Kılavuz Tipi",
+        "width": 1,
+        "options": [
+          {
+            "id": "4",
+            "code": "4",
+            "label": "Helix"
+          },
+          {
+            "id": "5",
+            "code": "5",
+            "label": "Straight"
+          },
+          {
+            "id": "6",
+            "code": "6",
+            "label": "Straight Gun Point"
+          },
+          {
+            "id": "7",
+            "code": "7",
+            "label": "Former Fluteless"
+          },
+          {
+            "id": "8",
+            "code": "8",
+            "label": "Former with Oil Groove"
+          }
+        ]
+      },
+      {
+        "key": "thread",
+        "label": "Diş Tipi",
+        "width": 1,
+        "fixed": "4"
+      },
+      {
+        "key": "coating",
+        "label": "Kaplama",
+        "width": 1,
+        "options": [
+          {
+            "id": "0",
+            "code": "0",
+            "label": "BF"
+          },
+          {
+            "id": "1",
+            "code": "1",
+            "label": "TiN"
+          },
+          {
+            "id": "2",
+            "code": "2",
+            "label": "AlCrN"
+          },
+          {
+            "id": "3",
+            "code": "3",
+            "label": "TiCN"
+          },
+          {
+            "id": "4",
+            "code": "4",
+            "label": "AlTiCrN"
+          },
+          {
+            "id": "5",
+            "code": "5",
+            "label": "Alcronos"
+          },
+          {
+            "id": "6",
+            "code": "6",
+            "label": "TiALN"
+          },
+          {
+            "id": "7",
+            "code": "7",
+            "label": "Mayura"
+          }
+        ]
+      },
+      {
+        "key": "form",
+        "label": "Form",
+        "width": 1,
+        "options": [
+          {
+            "id": "1",
+            "code": "1",
+            "label": "Form A"
+          },
+          {
+            "id": "2",
+            "code": "2",
+            "label": "Form B"
+          },
+          {
+            "id": "3",
+            "code": "3",
+            "label": "Form C"
+          },
+          {
+            "id": "4",
+            "code": "4",
+            "label": "Form D"
+          },
+          {
+            "id": "5",
+            "code": "5",
+            "label": "Form E"
+          },
+          {
+            "id": "6",
+            "code": "6",
+            "label": "Form F"
+          }
+        ]
+      },
+      {
+        "key": "blank",
+        "label": "Blank / DIN",
+        "width": 1,
+        "options": [
+          {
+            "id": "1",
+            "code": "1",
+            "label": "DIN 376"
+          },
+          {
+            "id": "2",
+            "code": "2",
+            "label": "DIN 371"
+          },
+          {
+            "id": "3",
+            "code": "3",
+            "label": "DIN 374"
+          },
+          {
+            "id": "4",
+            "code": "4",
+            "label": "DIN 5156"
+          }
+        ]
+      },
+      {
+        "key": "tolerance",
+        "label": "Tolerans",
+        "width": 2,
+        "options": [
+          {
+            "id": "26",
+            "code": "26",
+            "label": "B"
+          },
+          {
+            "id": "62",
+            "code": "62",
+            "label": "2BX"
+          },
+          {
+            "id": "63",
+            "code": "63",
+            "label": "3BX"
+          }
+        ]
+      },
+      {
+        "key": "pitch",
+        "label": "Hatve Kodu",
+        "width": 2,
+        "derived": "diameterPitch"
+      },
+      {
+        "key": "diameter",
+        "label": "Çap / Diş Ölçüsü",
+        "width": 2,
+        "variable": true
+      }
+    ],
+    "diameters": [
+      {
+        "key": "G1/8",
+        "label": "G1/8",
+        "code": "01",
+        "order": "9.728",
+        "pitchCode": "61"
+      },
+      {
+        "key": "G1/4",
+        "label": "G1/4",
+        "code": "02",
+        "order": "13.157",
+        "pitchCode": "62"
+      },
+      {
+        "key": "G3/8",
+        "label": "G3/8",
+        "code": "03",
+        "order": "16.662",
+        "pitchCode": "62"
+      },
+      {
+        "key": "G1/2",
+        "label": "G1/2",
+        "code": "04",
+        "order": "20.955",
+        "pitchCode": "63"
+      },
+      {
+        "key": "G3/4",
+        "label": "G3/4",
+        "code": "05",
+        "order": "26.441",
+        "pitchCode": "63"
+      },
+      {
+        "key": "G1",
+        "label": "G1",
+        "code": "06",
+        "order": "33.249",
+        "pitchCode": "64"
+      }
+    ],
+    "articleFields": [
+      "series",
+      "flute",
+      "thread",
+      "coating",
+      "form",
+      "blank",
+      "tolerance"
+    ],
+    "fineMetric": false,
+    "pitchOrderCodes": {
+      "01": "003",
+      "02": "004",
+      "03": "005",
+      "04": "006",
+      "05": "007",
+      "07": "008"
+    },
+    "nameTemplateTr": "{tapType} {material} / {hole} / {size} / {toleranceName} / {directionName} / {blank} / {coatingBlock}{coolingBlock}{form}",
+    "nameTemplateEn": "{tapTypeEn} {material} / {holeEn} / {size} / {toleranceName} / {directionNameEn} / {blank} / {coatingBlock}{coolingBlockEn}{form}",
+    "formCompatibility": {
+      "4": [
+        "3",
+        "5"
+      ],
+      "5": [
+        "3",
+        "5"
+      ],
+      "6": [
+        "2"
+      ],
+      "7": [
+        "3"
+      ],
+      "8": [
+        "3"
+      ]
+    }
+  },
+  {
+    "name": "UNJF · Kılavuz",
+    "threadSystem": "UNJF",
+    "components": [
+      {
+        "key": "mainGroup",
+        "label": "Ürün Ana Grup Kodu",
+        "width": 3,
+        "fixed": "180"
+      },
+      {
+        "key": "series",
+        "label": "Katalog Serisi",
+        "width": 1,
+        "options": [
+          {
+            "id": "4",
+            "code": "4",
+            "label": "TI-HSS-E",
+            "en": "TI-HSS-E"
+          },
+          {
+            "id": "5",
+            "code": "5",
+            "label": "TI-HSS-E-PM",
+            "en": "TI-HSS-E-PM"
+          },
+          {
+            "id": "6",
+            "code": "6",
+            "label": "HC HSS-E-PM",
+            "en": "HC HSS-E-PM"
+          },
+          {
+            "id": "7",
+            "code": "7",
+            "label": "SP-HSS-E",
+            "en": "SP-HSS-E"
+          }
+        ]
+      },
+      {
+        "key": "flute",
+        "label": "Kanal / Kılavuz Tipi",
+        "width": 1,
+        "options": [
+          {
+            "id": "4",
+            "code": "4",
+            "label": "Helix"
+          },
+          {
+            "id": "5",
+            "code": "5",
+            "label": "Straight"
+          },
+          {
+            "id": "6",
+            "code": "6",
+            "label": "Straight Gun Point"
+          },
+          {
+            "id": "7",
+            "code": "7",
+            "label": "Former Fluteless"
+          },
+          {
+            "id": "8",
+            "code": "8",
+            "label": "Former with Oil Groove"
+          }
+        ]
+      },
+      {
+        "key": "thread",
+        "label": "Diş Tipi",
+        "width": 1,
+        "fixed": "3"
+      },
+      {
+        "key": "coating",
+        "label": "Kaplama",
+        "width": 1,
+        "options": [
+          {
+            "id": "0",
+            "code": "0",
+            "label": "BF"
+          },
+          {
+            "id": "1",
+            "code": "1",
+            "label": "TiN"
+          },
+          {
+            "id": "2",
+            "code": "2",
+            "label": "AlCrN"
+          },
+          {
+            "id": "3",
+            "code": "3",
+            "label": "TiCN"
+          },
+          {
+            "id": "4",
+            "code": "4",
+            "label": "AlTiCrN"
+          },
+          {
+            "id": "5",
+            "code": "5",
+            "label": "Alcronos"
+          },
+          {
+            "id": "6",
+            "code": "6",
+            "label": "TiALN"
+          },
+          {
+            "id": "7",
+            "code": "7",
+            "label": "Mayura"
+          }
+        ]
+      },
+      {
+        "key": "form",
+        "label": "Form",
+        "width": 1,
+        "options": [
+          {
+            "id": "1",
+            "code": "1",
+            "label": "Form A"
+          },
+          {
+            "id": "2",
+            "code": "2",
+            "label": "Form B"
+          },
+          {
+            "id": "3",
+            "code": "3",
+            "label": "Form C"
+          },
+          {
+            "id": "4",
+            "code": "4",
+            "label": "Form D"
+          },
+          {
+            "id": "5",
+            "code": "5",
+            "label": "Form E"
+          },
+          {
+            "id": "6",
+            "code": "6",
+            "label": "Form F"
+          }
+        ]
+      },
+      {
+        "key": "blank",
+        "label": "Blank / DIN",
+        "width": 1,
+        "options": [
+          {
+            "id": "1",
+            "code": "1",
+            "label": "DIN 376"
+          },
+          {
+            "id": "2",
+            "code": "2",
+            "label": "DIN 371"
+          },
+          {
+            "id": "3",
+            "code": "3",
+            "label": "DIN 374"
+          },
+          {
+            "id": "4",
+            "code": "4",
+            "label": "DIN 5156"
+          }
+        ]
+      },
+      {
+        "key": "tolerance",
+        "label": "Tolerans",
+        "width": 2,
+        "options": [
+          {
+            "id": "23",
+            "code": "23",
+            "label": "2B"
+          },
+          {
+            "id": "24",
+            "code": "24",
+            "label": "2BX"
+          },
+          {
+            "id": "25",
+            "code": "25",
+            "label": "3BX"
+          }
+        ]
+      },
+      {
+        "key": "pitch",
+        "label": "Hatve Kodu",
+        "width": 2,
+        "derived": "diameterPitch"
+      },
+      {
+        "key": "diameter",
+        "label": "Çap / Diş Ölçüsü",
+        "width": 2,
+        "variable": true
+      }
+    ],
+    "diameters": [
+      {
+        "key": "6-40",
+        "label": "6-40",
+        "code": "01",
+        "order": "3.505",
+        "pitchCode": "40"
+      },
+      {
+        "key": "8-36",
+        "label": "8-36",
+        "code": "02",
+        "order": "4.166",
+        "pitchCode": "41"
+      },
+      {
+        "key": "10-32",
+        "label": "10-32",
+        "code": "03",
+        "order": "4.826",
+        "pitchCode": "42"
+      },
+      {
+        "key": "12-28",
+        "label": "12-28",
+        "code": "04",
+        "order": "5.486",
+        "pitchCode": "43"
+      },
+      {
+        "key": "1/4-28",
+        "label": "1/4-28",
+        "code": "05",
+        "order": "6.350",
+        "pitchCode": "44"
+      },
+      {
+        "key": "5/16-24",
+        "label": "5/16-24",
+        "code": "06",
+        "order": "7.938",
+        "pitchCode": "45"
+      },
+      {
+        "key": "3/8-24",
+        "label": "3/8-24",
+        "code": "07",
+        "order": "9.525",
+        "pitchCode": "46"
+      },
+      {
+        "key": "7/16-20",
+        "label": "7/16-20",
+        "code": "08",
+        "order": "11.113",
+        "pitchCode": "47"
+      },
+      {
+        "key": "1/2-20",
+        "label": "1/2-20",
+        "code": "09",
+        "order": "12.700",
+        "pitchCode": "48"
+      },
+      {
+        "key": "5/8-18",
+        "label": "5/8-18",
+        "code": "10",
+        "order": "15.875",
+        "pitchCode": "49"
+      }
+    ],
+    "articleFields": [
+      "series",
+      "flute",
+      "thread",
+      "coating",
+      "form",
+      "blank",
+      "tolerance"
+    ],
+    "fineMetric": false,
+    "pitchOrderCodes": {
+      "01": "003",
+      "02": "004",
+      "03": "005",
+      "04": "006",
+      "05": "007",
+      "07": "008"
+    },
+    "nameTemplateTr": "{tapType} {material} / {hole} / {size} / {toleranceName} / {directionName} / {blank} / {coatingBlock}{coolingBlock}{form}",
+    "nameTemplateEn": "{tapTypeEn} {material} / {holeEn} / {size} / {toleranceName} / {directionNameEn} / {blank} / {coatingBlock}{coolingBlockEn}{form}",
+    "formCompatibility": {
+      "4": [
+        "3",
+        "5"
+      ],
+      "5": [
+        "3",
+        "5"
+      ],
+      "6": [
+        "2"
+      ],
+      "7": [
+        "3"
+      ],
+      "8": [
+        "3"
+      ]
+    }
+  }
+]

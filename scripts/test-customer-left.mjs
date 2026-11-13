@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+const base='http://127.0.0.1:3100/api';const meta=await (await fetch(base+'/metadata')).json();
+const scheme=meta.schemes.find(s=>s.active&&s.config.threadSystem==='M');
+const group={schemeId:scheme.id,kind:'special',selections:{series:['6'],flute:['6'],coating:['0'],form:['2'],blank:['1'],tolerance:['04']},diameters:['M12'],cooling:'ICAR',direction:'LEFT'};
+const preview=groups=>fetch(base+'/generation/preview',{method:'POST',headers:{'Content-Type':'application/json','x-pilot-role':'planlama'},body:JSON.stringify({groups})});
+assert.equal((await preview([group])).status,400);assert.equal((await preview([{...group,customerName:'  '}])).status,400);
+const response=await preview([{...group,customerName:'  Örnek Müşteri  '}]);assert.equal(response.status,201);const result=await response.json();
+assert.equal(result.items[0].customerName,'Örnek Müşteri');assert.match(result.items[0].code,/-ICAR-L$/);assert.match(result.items[0].nameTr,/Sol Diş/);
+const standard=await (await preview([{...group,kind:'standard'}])).json();assert.equal(standard.items[0].code,'180667021040012-ICAR-L');
+const plain=await (await preview([{...group,kind:'standard',cooling:'EXTERNAL'}])).json();assert.equal(plain.items[0].code,'180667021040012-L');
+console.log('PASS HTTP: özel müşteri zorunlu/trim; standart -L ve -ICAR-L, özel -ICAR-L önizlemeleri. Ürün kaydı yazılmadı.');

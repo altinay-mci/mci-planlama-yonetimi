@@ -1,0 +1,6 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {flowWorkplace} from '../src/flow-workplace.ts';
+const catalog={groups:[{code:'TY01',name:'YIKAMA- GURUBU'},{code:'BP01',name:'BLANK TAŞLAMA'}],workCenters:[{code:'W-01',name:'KILAVUZ-YIKAMA',groups:['TY01']},{code:'BG-01',name:'BLANK TAŞLAMA',groups:['BP01']},{code:'W-02',name:'İKİNCİ YIKAMA',groups:['TY01','OTHER']}]};
+test('grup adını ve yalnız o gruptaki makineleri gösterir; üyeyi seçilmiş makine saymaz',()=>{const before=structuredClone(catalog),r=flowWorkplace({workCenterType:'group',workCenterCode:' ty01 '},catalog);assert.equal(r.name,'YIKAMA- GURUBU');assert.deepEqual(r.machines.map(m=>m.code),['W-01','W-02']);assert.equal(r.assigned,false);assert.deepEqual(catalog,before)});
+test('doğrudan makine seçiminde yalnız seçilen makineyi gösterir',()=>{const r=flowWorkplace({workCenterType:'center',workCenterCode:'bg-01'},catalog);assert.equal(r.code,'BG-01');assert.deepEqual(r.machines.map(m=>m.name),['BLANK TAŞLAMA']);assert.equal(r.assigned,true)});
+test('boş veya bulunamayan tanımda başka makine tahmin etmez',()=>{const r=flowWorkplace({workCenterType:'group',workCenterCode:'MISSING'},catalog);assert.equal(r.found,false);assert.equal(r.code,'MISSING');assert.deepEqual(r.machines,[]);assert.equal(flowWorkplace({workCenterCode:''},catalog).code,'')});

@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {orderPlanCodes} from '../apps/web/src/order-status.ts';
+const items=[{code:'F',bom:[{code:'S'}]},{code:'S',bom:[{code:'B'}]},{code:'B',bom:[]},{code:'X',bom:[]}];
+const rows=[{code:'F',allocations:[{orderId:'early'}]},{code:'S',allocations:[{orderId:'early'}]},{code:'B',allocations:[{orderId:'later'}]},{code:'X',allocations:[{orderId:'other'}]}];
+const before=JSON.stringify(rows);
+const codes=orderPlanCodes(rows,items,{id:'early',code:'F'});
+assert.equal(codes.has('B'),true,'Shared Blank remains visible without an allocation to the selected order');
+assert.equal(codes.has('X'),false,'Unrelated product plans stay hidden');
+assert.equal(JSON.stringify(rows),before,'Viewing another order must preserve allocations');
+console.log('PASS: shared Blank visibility without selected-order demand; unrelated plans excluded; allocations unchanged.');

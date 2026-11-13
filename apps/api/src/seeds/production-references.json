@@ -1,0 +1,591 @@
+{
+  "source": "MikroDB_V16_SBACNC test copy",
+  "extractedAt": "2026-11-08T17:37:07.4124026+03:00",
+  "sourceHash": "754dfae5c190c30a2c6e23171514176a43f1192c2f7180b0ae19a4a07dcf435f",
+  "entries": [
+    {
+      "kind": "operation",
+      "code": "CG",
+      "name": "Centerless Grinding ( Blank Taşlama )",
+      "groups": []
+    },
+    {
+      "kind": "operation",
+      "code": "Db",
+      "name": "Deburring (Çapak Alma)",
+      "groups": []
+    },
+    {
+      "kind": "operation",
+      "code": "FG",
+      "name": "Flute Grinding (Kanal Açma)",
+      "groups": []
+    },
+    {
+      "kind": "operation",
+      "code": "HT",
+      "name": "Heat Treatment (Isıl İşlem)",
+      "groups": []
+    },
+    {
+      "kind": "operation",
+      "code": "K",
+      "name": "Swiss Type Lathe ( Blank İşleme )",
+      "groups": []
+    },
+    {
+      "kind": "operation",
+      "code": "KO",
+      "name": "Conical Grinding (Konik Taşlama)",
+      "groups": []
+    },
+    {
+      "kind": "operation",
+      "code": "M",
+      "name": "Markalama",
+      "groups": []
+    },
+    {
+      "kind": "operation",
+      "code": "P",
+      "name": "Polishing (Parlatma)",
+      "groups": []
+    },
+    {
+      "kind": "operation",
+      "code": "Pc",
+      "name": "Paketleme",
+      "groups": []
+    },
+    {
+      "kind": "operation",
+      "code": "TG",
+      "name": "Thread Grinding (Diş Açma)",
+      "groups": []
+    },
+    {
+      "kind": "operation",
+      "code": "WS",
+      "name": "Washing (Yıkama)",
+      "groups": []
+    },
+    {
+      "kind": "group",
+      "code": "BI01",
+      "name": "ISIL İŞLEM GRUBU",
+      "groups": []
+    },
+    {
+      "kind": "group",
+      "code": "BK01",
+      "name": "KAYAR OTOMAT GRUBU",
+      "groups": []
+    },
+    {
+      "kind": "group",
+      "code": "BP01",
+      "name": "PUNTASIZ TAŞLAMA GRUBU",
+      "groups": []
+    },
+    {
+      "kind": "group",
+      "code": "CT01",
+      "name": "HST KESME GRUBU",
+      "groups": []
+    },
+    {
+      "kind": "group",
+      "code": "E01",
+      "name": "ETİKETLEME GRUBU",
+      "groups": []
+    },
+    {
+      "kind": "group",
+      "code": "F01",
+      "name": "FİLTRELEME GRUBU",
+      "groups": []
+    },
+    {
+      "kind": "group",
+      "code": "J",
+      "name": "KANAL AÇMA GRUBU",
+      "groups": []
+    },
+    {
+      "kind": "group",
+      "code": "K",
+      "name": "KAYAR OTOMAT GRUBU",
+      "groups": []
+    },
+    {
+      "kind": "group",
+      "code": "KA01",
+      "name": "KANAL AÇMA GRUBU",
+      "groups": []
+    },
+    {
+      "kind": "group",
+      "code": "KD01",
+      "name": "DİŞ AÇMA GRUBU",
+      "groups": []
+    },
+    {
+      "kind": "group",
+      "code": "KK01",
+      "name": "KALİTE KONTROL ÖLÇÜM GRUBU",
+      "groups": []
+    },
+    {
+      "kind": "group",
+      "code": "KO01",
+      "name": "K.O GRUBU",
+      "groups": []
+    },
+    {
+      "kind": "group",
+      "code": "M01",
+      "name": "MARKALAMA GRUBU",
+      "groups": []
+    },
+    {
+      "kind": "group",
+      "code": "T",
+      "name": "DİŞ AÇMA GRUBU",
+      "groups": []
+    },
+    {
+      "kind": "group",
+      "code": "TP01",
+      "name": "PARLATMA GRUBU",
+      "groups": []
+    },
+    {
+      "kind": "group",
+      "code": "TY01",
+      "name": "YIKAMA- GURUBU",
+      "groups": []
+    },
+    {
+      "kind": "group",
+      "code": "Y",
+      "name": "YIKAMA - PARLATMA GRUBU",
+      "groups": []
+    },
+    {
+      "kind": "center",
+      "code": "BG-01",
+      "name": "BLANK TAŞLAMA",
+      "groups": [
+        "BP01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "BT-01",
+      "name": "BLANK İŞLEME-KAYAR OTOMAT",
+      "groups": [
+        "BK01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "BT-02",
+      "name": "BLANK İŞLEME-KAYAR OTOMAT",
+      "groups": [
+        "BK01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "CT-01",
+      "name": "KESME MAKİNASI",
+      "groups": [
+        "CT01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "Db",
+      "name": "Deburring (Çapak Alma)",
+      "groups": [
+        "Y"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "FG-01",
+      "name": "KILAVUZ-KANAL AÇMA",
+      "groups": [
+        "KA01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "FG-02",
+      "name": "KILAVUZ-KANAL AÇMA",
+      "groups": [
+        "KA01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "FG-03",
+      "name": "KILAVUZ-KANAL AÇMA",
+      "groups": [
+        "KA01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "FL-01",
+      "name": "FİLTRELEME VE YAĞ BESLEME",
+      "groups": [
+        "F01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "FL-02",
+      "name": "FİLTRELEME VE YAĞ BESLEME",
+      "groups": [
+        "F01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "FL-03",
+      "name": "FİLTRELEME VE YAĞ BESLEME",
+      "groups": [
+        "F01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "FL-04",
+      "name": "FİLTRELEME VE YAĞ BESLEME",
+      "groups": [
+        "F01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "FL-05",
+      "name": "FİLTRELEME VE YAĞ BESLEME",
+      "groups": [
+        "F01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "FLUTEMAT",
+      "name": "FLUTEMAT (KANAL AÇMA)",
+      "groups": [
+        "J"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "HT-01",
+      "name": "ISIL İŞLEM",
+      "groups": [
+        "BI01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "J",
+      "name": "VIKING FG-15 (Kanal Açma)",
+      "groups": []
+    },
+    {
+      "kind": "center",
+      "code": "Jumaximat",
+      "name": "Jumaximat (Kanal Açma)",
+      "groups": [
+        "J"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "Jumaximat-2",
+      "name": "Jumaximat (Kanal Açma)",
+      "groups": [
+        "J"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "K. OTOMAT-2",
+      "name": "KAYAR OTOMAT",
+      "groups": [
+        "K"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "K.O.",
+      "name": "Conical Grinding(Konik Taşlama)",
+      "groups": []
+    },
+    {
+      "kind": "center",
+      "code": "K.OTOMAT",
+      "name": "KAYAR OTOMAT ",
+      "groups": [
+        "K"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "KO-01",
+      "name": "KILAVUZ-KONİK TAŞLAMA",
+      "groups": [
+        "KO01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "KSP",
+      "name": "Washing (Yıkama)",
+      "groups": [
+        "Y"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "LB-01",
+      "name": "KILAVUZ-ETİKETLEME",
+      "groups": [
+        "E01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "LM-01",
+      "name": "KILAVUZ-MARKALAMA",
+      "groups": [
+        "M01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "LM-02",
+      "name": "KILAVUZ-MARKALAMA",
+      "groups": [
+        "M01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "MS-01",
+      "name": "BLANK-ÖLÇME",
+      "groups": [
+        "KK01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "MS-02",
+      "name": "KILAVUZ-ÖLÇME",
+      "groups": [
+        "KK01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "MS-03",
+      "name": "KILAVUZ-ÖLÇME",
+      "groups": [
+        "KK01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "MS-04",
+      "name": "KILAVUZ-ÖLÇME",
+      "groups": [
+        "KK01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "MS-05",
+      "name": "KILAVUZ-ÖLÇME",
+      "groups": [
+        "KK01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "MS-06",
+      "name": "KILAVUZ-ÖLÇME",
+      "groups": [
+        "KK01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "MS-07",
+      "name": "KILAVUZ-ÖLÇME",
+      "groups": [
+        "KK01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "MS-08",
+      "name": "KILAVUZ-ÖLÇME",
+      "groups": [
+        "KK01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "MS-09",
+      "name": "KILAVUZ-ÖLÇME",
+      "groups": [
+        "KK01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "MS-10",
+      "name": "KILAVUZ-ÖLÇME",
+      "groups": [
+        "KK01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "Otec",
+      "name": "Washing (Yıkama)----",
+      "groups": []
+    },
+    {
+      "kind": "center",
+      "code": "Otec1",
+      "name": "Polishing (Parlatma)",
+      "groups": [
+        "Y"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "P.TAŞLAMA",
+      "name": "PUNTASIZ TAŞLAMA",
+      "groups": [
+        "BP01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "PL-01",
+      "name": "KILAVUZ-PARLATMA",
+      "groups": [
+        "TP01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "PL-02",
+      "name": "KILAVUZ-PARLATMA",
+      "groups": [
+        "TP01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "Tapomat",
+      "name": "Tapomat (Diş Açma)",
+      "groups": [
+        "T"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "Tapomat-2",
+      "name": "Tapomat (Diş Açma)",
+      "groups": [
+        "T"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "Tapomat-3",
+      "name": "Tapomat (Diş Açma)",
+      "groups": [
+        "T"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "Tapomat-4",
+      "name": "Tapomat (Diş Açma)",
+      "groups": [
+        "T"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "Tapomat-5",
+      "name": "Tapomat (Diş Açma)",
+      "groups": [
+        "T"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "TG-01",
+      "name": "KILAVUZ-DİŞ AÇMA",
+      "groups": [
+        "KD01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "TG-02",
+      "name": "KILAVUZ-DİŞ AÇMA",
+      "groups": [
+        "KD01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "TG-03",
+      "name": "KILAVUZ-DİŞ AÇMA",
+      "groups": [
+        "KD01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "TG-04",
+      "name": "KILAVUZ-DİŞ AÇMA",
+      "groups": [
+        "KD01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "TG-05",
+      "name": "KILAVUZ-DİŞ AÇMA",
+      "groups": [
+        "KD01"
+      ]
+    },
+    {
+      "kind": "center",
+      "code": "Tinkap",
+      "name": "Deburring  / Polishing",
+      "groups": []
+    },
+    {
+      "kind": "center",
+      "code": "W-01",
+      "name": "KILAVUZ-YIKAMA",
+      "groups": [
+        "TY01"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+import type {Product} from '@mci/core';
+const labels=['Üretim Kodu','Kısa Article Kodu','Kısa İsmi','Çap Kodu','Sipariş Kodu','Türkçe Ürün Adı','Katalog Serisi','Ana Grup Kodu','Ana Grup Adı','Kaplama','Delik Tipi','Kılavuz Tipi','Ürün Grubu','Kesme Yönü','Soğutma','Ürün Ana Grup Kodu','Katalog Tipi Kodlama','Kanal Kodu','Diş Kodu','Kaplama Kodu','Form','Blank Tipi','Tolerans','Diş Tipi','D1 (Çap Ölçüsü)','Tam Uzunluk (L1)','Diş Boyu (L2)','Kullanılabilir Uzunluk (L3)','Diş Adımı (P)','Ön Delik Çapı (DK)','Şaft Çapı (D2)','Kare Genişliği (SW)','Product Family','English Product Name','Coating','Hole Type','Tap Type','Product Group','Cutting Direction','Cooling','Tool Type'];
+export default function PdmSource({product}:{product:Product}){
+  if(!product.source)return null;
+  return <section className="panel pdm-import-notes"><h2>PDM kaynak kaydı</h2><p className="muted small">{product.source.sheet} · Satır {product.source.row}. Aşağıdaki değerler aktarım anındaki kaynak kaydıdır; sonradan yapılan düzeltmelerin üzerine yazılmaz.</p><details><summary>Kaynakta bulunan 41 alanı göster</summary><dl className="pdm-source-grid">{labels.map((label,i)=><div key={i}><dt>{label}</dt><dd>{product.source!.values[i]??'—'}</dd></div>)}</dl></details>{product.source.notes.map(note=><p className="form-note" key={note}>{note}</p>)}</section>;
+}

@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {blankPlan,rawCapacity,blankAttributes} from '../apps/web/src/blank-planning.ts';
+assert.deepEqual(blankPlan(100,50,200,100),{needed:300,net:150,suggested:150,after:-50});
+assert.equal(blankPlan(1000,0,100,500).net,0);assert.equal(blankPlan(0,0,0,500).net,500);
+assert.equal(blankPlan(0,500,300,200).net,0);
+const items=new Map([['A',{code:'A',stock:5,unit:'KG',stage:'raw',name:'A'}],['B',{code:'B',stock:4,unit:'KG',stage:'raw',name:'B'}]]);
+assert.equal(rawCapacity([{code:'A',quantity:.05}],items).quantity,100);
+assert.equal(rawCapacity([{code:'A',quantity:.05},{code:'B',quantity:.1}],items).quantity,40);
+assert.equal(rawCapacity([{code:'A',quantity:.025},{code:'A',quantity:.025}],items).quantity,100);
+assert.equal(rawCapacity([],items).quantity,null);assert.equal(rawCapacity([{code:'X',quantity:1}],items).quantity,null);
+assert.equal(rawCapacity([{code:'A',quantity:0}],items).quantity,null);
+assert.deepEqual(blankAttributes('HL-BL-PM-M08-D376',''),{material:'PM',channel:'HL',din:'376'});
+assert.deepEqual(blankAttributes('ST-BL-HSS-G1/4-D5156',''),{material:'HSS',channel:'ST',din:'5156'});
+assert.equal(blankAttributes('HL-BL-HSS-M08 DIN 376','').din,'376');
+assert.equal(blankAttributes('HL-BL-HSS-M08','').din,'unknown');
+console.log('PASS: minimum + production demand less stock/incoming; raw-material limiting capacity, duplicate lines, missing recipes, material/channel/DIN parsing.');

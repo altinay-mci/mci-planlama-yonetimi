@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {minutesToSeconds,secondsToMinutes} from '../src/duration-input.ts';
+test('dakika girişi tam saniyeye çevrilir, virgül ve nokta kabul edilir',()=>{assert.equal(minutesToSeconds('2'),120);assert.equal(minutesToSeconds('1,5'),90);assert.equal(minutesToSeconds('0.5'),30);assert.equal(minutesToSeconds('0'),0);assert.equal(minutesToSeconds('1.01'),61)});
+test('saniye dakika gösteriminde kaybolmaz; tekrar çevrim aynı tam saniyedir',()=>{for(const n of [0,1,10,50,60,90,7200,2147483647])assert.equal(minutesToSeconds(secondsToMinutes(n)),n);assert.equal(secondsToMinutes(90),'1.5');assert.equal(secondsToMinutes(NaN),'')});
+test('boş negatif bozuk veya sınır dışı süre geçerli sıfır sayılamaz',()=>{for(const s of ['',' ','-1','abc','1,2,3','Infinity','9999999999999'])assert.ok(Number.isNaN(minutesToSeconds(s)))});

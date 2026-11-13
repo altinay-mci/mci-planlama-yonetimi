@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {canConfirmProductionRequest as can} from '../apps/web/src/production-request-confirm.ts';
+assert(can({allowed:false,manualAllowed:true},{noNeedConfirmed:true},false),'İhtiyaçsız üretim onayından sonra son düğme açık olmalı');
+assert(!can({allowed:false,manualAllowed:true},{noNeedConfirmed:false},false));
+assert(!can({allowed:false,manualAllowed:false},{noNeedConfirmed:true},false));
+assert(!can({allowed:false,manualAllowed:true},{noNeedConfirmed:true},true));
+assert(can({allowed:true},{},false));
+assert(!can({allowed:true},null,false));
+assert(!can(undefined,{noNeedConfirmed:true},false));
+console.log('PASS: ihtiyaçsız üretim onayı son kayıt düğmesini açar; onaysız, geçersiz, yüklenen ve önizlemesiz durumları engeller.');

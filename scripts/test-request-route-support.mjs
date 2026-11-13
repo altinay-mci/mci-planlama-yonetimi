@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {requestRouteIssues} from '../apps/api/dist/request-route-issues.js';
+import {matchesRouteCenter} from '../apps/api/dist/request-route-center.js';
+const route={URt_ID:5,URt_OpKod:'P',URt_cinsi:0,URt_SabitHazirlikSuresi:900,URt_DegiskenOperasyonSuresi:90,URt_SabitOperasyonSuresi:0,URt_UretimMiktari:1,URt_OperasyonSureCarpani:1,URt_OperasyonTekrarSayisi:0,URt_BagliRotaID:0};
+assert.deepEqual(requestRouteIssues('P',[route]),[]);
+assert.deepEqual(requestRouteIssues('P',[{...route,URt_OperasyonTekrarSayisi:1}]),[]);
+for(const repeat of [-1,2,null,undefined])assert(requestRouteIssues('P',[{...route,URt_OperasyonTekrarSayisi:repeat}]).some(s=>s.includes('tekrar')));
+assert(requestRouteIssues('P',[{...route,URt_SabitOperasyonSuresi:100}]).length);
+assert(requestRouteIssues('P',[{...route,URt_BagliRotaID:99}]).length);
+const plan={RtP_PlanlananIsMerkezi:'Machine'},centers=[{IsM_Kodu:'Machine',IsM_GrupKodu1:'J'}];
+assert(matchesRouteCenter({URt_ismerkezi_tipi:1,URt_IsmerkeziveyaGrupKod:'J'},plan,centers));
+assert(!matchesRouteCenter({URt_ismerkezi_tipi:1,URt_IsmerkeziveyaGrupKod:'T'},plan,centers));
+assert(!matchesRouteCenter({URt_ismerkezi_tipi:1,URt_IsmerkeziveyaGrupKod:'J'},plan,[]));
+assert(matchesRouteCenter({URt_ismerkezi_tipi:0,URt_IsmerkeziveyaGrupKod:'Machine'},plan,centers));
+assert(!matchesRouteCenter({URt_ismerkezi_tipi:0,URt_IsmerkeziveyaGrupKod:'Other'},plan,centers));
+console.log('PASS: tekrar 0/1 destekleniyor; diğer tekrarlar, sabit süre ve bozuk zincir engelleniyor; doğrudan merkez ve güncel grup üyeliği doğrulanıyor.');

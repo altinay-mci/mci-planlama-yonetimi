@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {calculateRequirements} from '../packages/core/dist/index.js';
+const item=(code,stage,stock,bom=[])=>({code,name:code,stage,stock,bom,unit:'ADET',minimum:0,issues:[]});
+const items=[item('M','finished',42,[{code:'Y',quantity:1}]),item('Y','semi',383,[{code:'B',quantity:1}]),item('B','blank',1)];
+const orders=[1,2,3,4].map(n=>({id:String(n),number:String(n),customer:'C',code:'M',date:'2026-07-13',due:`2026-${String(n+8).padStart(2,'0')}-14`,quantity:150,delivered:0,remaining:150}));
+const base=calculateRequirements({items,orders,supplies:[]});
+assert.equal(base.rows.find(r=>r.code==='Y').net,175);
+const full=calculateRequirements({items,orders,supplies:[{id:'JOB',code:'M',quantity:558,due:'2026-09-01',kind:'Fason iş emri',materials:[{code:'Y',quantity:558}]}]});
+assert.equal(full.rows.find(r=>r.code==='M').proposal,0);
+assert.equal(full.rows.find(r=>r.code==='Y').demand,558);
+assert.equal(full.rows.find(r=>r.code==='Y').net,175);
+assert.equal(full.rows.find(r=>r.code==='B').net,174);
+assert.equal(full.rows.find(r=>r.code==='Y').allocations.filter(a=>a.orderId==='4')[0].net,150);
+const partial=calculateRequirements({items,orders,supplies:[{id:'JOB',code:'M',quantity:150,due:'2026-09-01',kind:'Açık iş emri',materials:[{code:'Y',quantity:150}]}]});
+assert.equal(partial.rows.find(r=>r.code==='Y').demand,558,'New suggestions and existing jobs must not double count materials');
+const consumed=calculateRequirements({items,orders,supplies:[{id:'JOB',code:'M',quantity:558,due:'2026-09-01',kind:'Fason iş emri',materials:[{code:'Y',quantity:100}]}]});
+assert.equal(consumed.rows.find(r=>r.code==='Y').demand,100,'Only unconsumed materials remain required');
+console.log('PASS: existing finished jobs retain semi/Blank demand, sales allocation, partial jobs without duplication, and remaining consumption only.');
+
+const cyclic=calculateRequirements({items,orders,supplies:[{id:'REWORK',code:'M',quantity:100,due:'2026-09-01',kind:'Açık iş emri',materials:[{code:'M',quantity:100}]}]});
+assert.ok(cyclic.errors.some(e=>e.code==='M'&&e.message.includes('döngü')));
+assert.equal(cyclic.rows.find(r=>r.code==='M').incomingUsed,0);
+console.log('PASS: cyclic job materials are flagged and cannot falsely cover orders.');

@@ -1,0 +1,25 @@
+{
+  "name": "mci-urun-yonetimi",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24.11.0"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "pnpm --filter @mci/core build && pnpm --filter @mci/api build && pnpm --filter @mci/web build",
+    "typecheck": "pnpm --filter @mci/core build && pnpm --filter @mci/api typecheck && pnpm --filter @mci/web typecheck",
+    "test": "pnpm --filter @mci/core test",
+    "test:db": "pnpm --filter @mci/core build && pnpm --filter @mci/api build && node scripts/test-db.mjs",
+    "test:export": "pnpm --filter @mci/core build && pnpm --filter @mci/api build && node scripts/test-export.mjs",
+    "test:http": "node scripts/test-http.mjs",
+    "test:mikro-settings": "pnpm --filter @mci/api build && node scripts/test-mikro-settings.mjs",
+    "test:web-selection": "node --test apps/web/test/*.test.mjs",
+    "db:migrate": "pnpm --filter @mci/core build && pnpm --filter @mci/api build && pnpm --filter @mci/api db:migrate",
+    "db:revert": "pnpm --filter @mci/api db:revert",
+    "db:status": "pnpm --filter @mci/api db:status",
+    "start": "pnpm --filter @mci/api start",
+    "test:mikro-transfer": "pnpm --filter @mci/api build && node scripts/test-mikro-transfer.mjs"
+  }
+}

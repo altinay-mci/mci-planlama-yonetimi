@@ -1,0 +1,13 @@
+export function actionSources(row:any,orders:Map<string,any>,supplies:any[]){
+ const groups=new Map<string,any>();
+ for(const a of row.allocations??[]){
+  if(!(a.quantity>0))continue;
+  const order=orders.get(a.orderId),job=String(a.orderId).startsWith('job:')?String(a.orderId).slice(4):'';
+  const output=job?supplies.find(s=>s.id===job):null;
+  const kind=order?'order':job?'job':'unknown',key=kind+':'+a.orderId;
+  const source=groups.get(key)??{kind,id:order?.id??(job||String(a.orderId)),number:order?.number??job,customer:order?.customer??'',code:order?.code??output?.code??'',due:order?.due??output?.due??a.due??'',quantity:0,net:0};
+  source.quantity+=a.quantity;source.net+=a.net??0;groups.set(key,source);
+ }
+ if(row.stockReplenishment>0)groups.set('minimum-stock',{kind:'minimum-stock',id:'minimum-stock',number:'Minimum stok tamamlama',quantity:row.stockReplenishment,net:row.stockReplenishment,due:''});
+ return [...groups.values()].sort((a,b)=>a.due.localeCompare(b.due)||a.number.localeCompare(b.number));
+}

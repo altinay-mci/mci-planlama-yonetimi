@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {checkProductionInputStock,shortageLines} from '../apps/api/dist/production-stock-guard.js';
+const make=(stock,reserved=0,done=0)=>async q=>{if(q.includes('sto_kod='))return [{sto_kod:q.includes("N'M'")?'M':'Y',sto_isim:'Ürün',sto_cins:q.includes("N'M'")?4:3}];if(q.includes('URUN_RECETELERI'))return [{code:'Y',quantity:600}];if(q.includes('p.planned'))return [{job:'OTHER',planned:reserved,done}];if(q.includes('SUM(CASE'))return [{quantity:stock}];throw Error(q)};
+await assert.rejects(checkProductionInputStock(make(383),'M',600),e=>e.message.includes('gereken 600')&&e.message.includes('eksik 217'));
+await assert.rejects(checkProductionInputStock(make(600,100),'M',600),e=>e.message.includes('kullanılabilir 500'));
+assert.equal((await checkProductionInputStock(make(600,100,100),'M',600)).length,1);
+assert.equal((await checkProductionInputStock(make(600),'M',600)).length,1);
+assert.deepEqual(shortageLines([{code:'Y',required:2,stock:2,reserved:0}]),[]);
+let excluded=false;const read=make(600);await checkProductionInputStock(q=>{if(q.includes("u.upl_isemri<>N'OWN'"))excluded=true;return read(q)},'M',600,'OWN',[{code:'Y',quantity:600}]);assert.equal(excluded,true);
+await assert.rejects(checkProductionInputStock(async()=>[], 'M',600));
+console.log('PASS: insufficient stock blocks, reserved stock excluded, consumed reservation released, exact stock accepted, own activation excluded, missing source blocks.');
+const semiRead=async q=>{if(q.includes('sto_kod='))return q.includes("N'YM'")?[{sto_kod:'YM',sto_isim:'Yarı mamul',sto_cins:3}]:[{sto_kod:'HL-BL-HSS-M08-D371',sto_isim:'Blank',sto_cins:3}];if(q.includes('URUN_RECETELERI'))return [{code:'HL-BL-HSS-M08-D371',quantity:200}];if(q.includes('p.planned'))return [];if(q.includes('SUM(CASE'))return [{quantity:100}];throw Error(q)};
+await assert.rejects(checkProductionInputStock(semiRead,'YM',200),e=>e.message.startsWith('Blank stoku yetersiz')&&e.message.includes('eksik 100'));
+assert.equal((await checkProductionInputStock(q=>q.includes('SUM(CASE')?[{quantity:200}]:semiRead(q),'YM',200)).length,1);
+let blankReads=0;
+assert.deepEqual(await checkProductionInputStock(async()=>{blankReads++;return [{sto_kod:'HL-BL-HSS-M08-D371',sto_isim:'Blank',sto_cins:3}]},'HL-BL-HSS-M08-D371',200),[]);
+assert.equal(blankReads,1,'Blank orders must not query or block on raw material stock');
+console.log('PASS: semi order blocks for insufficient Blank stock, exact Blank stock accepted; Blank order skips raw-material stock guard.');

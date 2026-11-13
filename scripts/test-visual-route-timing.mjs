@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {applyVisualRouteTimes} from '../apps/api/dist/visual-route-timing.js';
+const routes=[{URt_OpKod:'K',URt_SabitHazirlikSuresi:600,URt_DegiskenOperasyonSuresi:0,other:'keep'},{URt_OpKod:'CG',URt_SabitHazirlikSuresi:0,URt_DegiskenOperasyonSuresi:0}];
+const steps=[{operationCode:'K',setupSeconds:7200,runSeconds:182},{operationCode:'CG',setupSeconds:0,runSeconds:0}];
+const result=applyVisualRouteTimes('BL',routes,steps,500);
+assert.equal(result[0].URt_SabitHazirlikSuresi+result[0].URt_DegiskenOperasyonSuresi*500,98200);
+assert.equal(result[1].URt_DegiskenOperasyonSuresi,0);assert.equal(result[0].other,'keep');assert.equal(routes[0].URt_SabitHazirlikSuresi,600);
+assert.throws(()=>applyVisualRouteTimes('BL',routes,[...steps].reverse(),500),/sırasıyla eşleşmiyor/);
+assert.throws(()=>applyVisualRouteTimes('BL',routes,[{...steps[0],runSeconds:NaN},steps[1]],500),/geçersiz/);
+assert.throws(()=>applyVisualRouteTimes('BL',routes,[{...steps[0],runSeconds:-1},steps[1]],500),/geçersiz/);
+assert.throws(()=>applyVisualRouteTimes('BL',routes,steps,100000000),/sınırı/);
+console.log('PASS: kayıtlı görsel hazırlık/işlem süreleri, adet çarpımı, sıfır süreyi koruma, kaynak değişmezliği, sıra uyuşmazlığı ve taşma kontrolleri.');
