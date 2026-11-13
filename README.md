@@ -6,6 +6,8 @@ Bu repo uygulama kaynak kodunu, migration dosyalarını ve geliştirme belgeleri
 
 **Sunucuda kurulum ve geliştirme:** [Sunucuya taşıma rehberi](docs/113-github-ve-sunucuya-tasima.md). Güncel uygulama çalışmaları 100–112 numaralı belgelerde kayıtlıdır. Aşağıdaki tarihli notlar geçmiş aşamaları da içerir; canlıya alma talimatı olarak tek başına kullanılmamalıdır.
 
+**Hazır taşıma paketi:** [Yedek doğrulama sonucu](docs/115-sunucu-tasima-hazirlik-sonucu.md) · [Sunucudaki Codex'e verilecek prompt](docs/114-sunucudaki-codex-promptu.md). Özel veri paketi repoda değildir; ayrıca güvenli şekilde taşınır.
+
 GitHub'a gönderim canlı yayın anlamına gelmez. Mevcut sürümün Mikro yazma işlemleri SBACNC_TEST hedefiyle sınırlandırılmıştır. Canlı firma geçişi ayrı doğrulama gerektirir.
 
 ## Güncel durum — 10 Kasım 2026
