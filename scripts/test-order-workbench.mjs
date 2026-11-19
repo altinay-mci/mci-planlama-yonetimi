@@ -7,7 +7,7 @@ const {createServer}=await import(pathToFileURL(require.resolve('vite')).href);
 const React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
 const server=await createServer({root:fileURLToPath(new URL('../apps/web',import.meta.url)),server:{middlewareMode:true},appType:'custom'});
 try{
- const {default:OrderWorkbench}=await server.ssrLoadModule('/src/OrderWorkbench.tsx');
+ const {default:OrderWorkbench,OrderWorkbenchDetails,OrderDetailDrawer}=await server.ssrLoadModule('/src/OrderWorkbench.tsx');
  const {default:RequestConnections}=await server.ssrLoadModule('/src/RequestConnections.tsx');
  const connectionsHtml=renderToStaticMarkup(React.createElement(RequestConnections,{rows:[{id:'1',series:'MCI',number:11,job:'ACTIVE-JOB',status:1,quantity:100,planned:100},{id:'2',series:'MCI',number:12,job:'CLOSED-JOB',status:2},{id:'3',series:'MCI',number:13,closed:true},{id:'4',series:'MCI',number:14,job:'PLANNED-JOB',status:0,quantity:50,planned:50}],api:async()=>{},disabled:false,materialsReady:true,onResume:()=>{}}));
  assert(connectionsHtml.includes('ACTIVE-JOB'));assert(connectionsHtml.includes('PLANNED-JOB'));assert(!connectionsHtml.includes('CLOSED-JOB'));assert(!connectionsHtml.includes('MCI 13'));assert(connectionsHtml.includes('PDF indir'));
@@ -30,7 +30,13 @@ try{
  for(const o of source.orders){for(const stage of ['finished','semi','blank']){const entries=stageEntries(o,stage,source.items,source.rows,orderPlanCodes(source.rows,source.items,o));const compact=compactStage(entries);assert(Number.isFinite(compact.proposal));assert(Number.isFinite(compact.incoming));for(const e of entries){assert.equal(e.net,e.allocations.reduce((n,a)=>n+a.net,0));assert.equal(e.proposal,e.allocations.reduce((n,a)=>n+a.proposal,0))}}}
  for(const selected of [source.orders[0].id,source.orders.find(o=>source.items.find(i=>i.code===o.code)?.bom.length)?.id??'']){
  const html=renderToStaticMarkup(React.createElement(OrderWorkbench,{page:1,onPage:()=>{},api:async()=>{},items:source.items,rows:source.rows,orders:source.orders,readAt:source.readAt,selected,onSelect:()=>{},filters:Object.fromEntries(keys.map(k=>[k,k])),q:'',onSearch:()=>{},productionOnly:false,onProductionOnly:()=>{},amounts:{},onAmount:()=>{},busy:false,onCreate:()=>{},onIncoming:()=>{}}));
- assert(html.includes('workbench-table-scroll'));assert(html.includes('Seçilen siparişin üretim detayı'));assert.equal((html.match(/scope="col"/g)??[]).length,6);assert.equal((html.match(/aria-selected=/g)??[]).length,20);assert(!html.includes('NaN'));assert(!html.includes('order-detail-overlay'));
+ assert(html.includes('workbench-table-scroll'));assert(!html.includes('Seçilen siparişin üretim detayı'));assert(!html.includes('wb-drawer-backdrop'));assert(html.includes('wb-stage-values'));assert(html.includes('Stok / Beklenen / Eksik'));assert.equal((html.match(/scope="col"/g)??[]).length,9);assert.equal((html.match(/aria-selected=/g)??[]).length,source.orders.length);assert(!html.includes('NaN'));assert(!html.includes('order-detail-overlay'));
  }
- console.log('PASS: gerçek 210 sipariş üzerinde aşama modelleri, pay/net hesapları korunması; React sunucu renderinde 20 kısa satır, 6 sütun ve seçilen siparişin 3 aşaması hatasız.');
+ const order=source.orders.find(o=>source.items.find(i=>i.code===o.code)?.bom.length)??source.orders[0];
+ const p={page:1,onPage:()=>{},api:async()=>{},items:source.items,rows:source.rows,orders:source.orders,readAt:source.readAt,selected:order.id,onSelect:()=>{},filters:Object.fromEntries(keys.map(k=>[k,k])),q:'',onSearch:()=>{},productionOnly:false,onProductionOnly:()=>{},amounts:{},onAmount:()=>{},busy:false,onCreate:()=>{},onIncoming:()=>{}};
+ const details=Object.fromEntries(['finished','semi','blank'].map(stage=>[stage,stageEntries(order,stage,source.items,source.rows,orderPlanCodes(source.rows,source.items,order))]));
+ const drawer=renderToStaticMarkup(React.createElement(OrderDetailDrawer,{onClose:()=>{}},React.createElement(OrderWorkbenchDetails,{p,selected:order,details})));
+ assert(drawer.includes('role="dialog"'));assert(drawer.includes('aria-modal="true"'));assert(drawer.includes('Seçilen siparişin üretim detayı'));assert(drawer.includes('Sipariş ayrıntılarını kapat'));assert(drawer.includes('Sipariş notu'));assert(drawer.includes('Üretim adedi'));assert(drawer.includes('wb-stage-columns'));assert(!drawer.includes('NaN'));
+ console.log('PASS: real order allocation unchanged; continuous readable rows, 9 columns and stock/expected/missing values; no permanent detail below table; detail content retains quantities, notes and production actions.');
+
 }finally{await server.close()}

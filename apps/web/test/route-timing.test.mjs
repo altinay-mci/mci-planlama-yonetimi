@@ -16,7 +16,7 @@ test('M08 Blank CG sıfırsa 36200 sn ara toplam tam süre sayılmaz',()=>{
  const completed=routeTiming('blank',[...rows.slice(0,2),step('CG',0,15)],200);assert.equal(completed.totalSeconds,39200);assert.equal(completed.complete,true);
 });
 test('CG eksik/boş veya büyük küçük harf farklıyken eksik işaretlenir',()=>{
- assert.equal(missingBlankGrinding('blank',[]),true);assert.equal(missingBlankGrinding('blank',[step(' cg ',0,0)]),true);
+ assert.equal(missingBlankGrinding('blank',[]),false);assert.equal(missingBlankGrinding('blank',[step(' cg ',0,0)]),true);
  assert.equal(missingBlankGrinding('blank',[step('CG',0,NaN)]),true);assert.equal(missingBlankGrinding('blank',[step('CG',0,1)]),false);
  assert.equal(missingBlankGrinding('semi',[step('CG',0,0)]),false);
 });

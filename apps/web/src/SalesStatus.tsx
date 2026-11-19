@@ -1,0 +1,9 @@
+import {PackageCheck,TriangleAlert,RefreshCw,Clock,Factory,Boxes,ChevronRight} from 'lucide-react';
+import {planningNumber as fmt} from './planning-snapshot';
+export const salesStates:Record<string,string>={all:'Tüm siparişler',ready:'Stoktan karşılanıyor',partial:'Kısmen karşılanıyor',fason:'Fason iş emri var',production:'Üretimde',planned:'İş emri planlandı',waiting:'İş emri bekliyor',control:'Kontrol gerekli'};
+const icons={ready:PackageCheck,partial:TriangleAlert,fason:RefreshCw,production:Factory,planned:Clock,waiting:Clock,control:TriangleAlert};
+export function SalesStatus({state,onClick}:{state:string;onClick:()=>void}){const Icon=icons[state as keyof typeof icons]??Boxes;return <button className={'sales-status '+state} onClick={onClick} title="Karşılama kaynaklarını göster"><Icon size={16}/>{salesStates[state]}<ChevronRight size={13}/></button>}
+export function SalesJobProgress({job,onClick,loading,error}:{job:any;onClick:()=>void;loading:boolean;error:string}){
+ const percent=job?.progress?.percent;
+ return <button className="sales-progress-button" onClick={onClick} title="Operasyonları ve tamamlama fişlerini göster">{percent!=null?<><span className="sales-progress-ring" style={{background:`conic-gradient(#397caa ${Math.max(0,Math.min(100,percent))*3.6}deg,#e6edf4 0)`}}><b>%{fmt(percent,1)}</b></span><span><strong>{job.currentOperation??job.progress.stage??'Operasyonlar'}</strong><small>Operasyon ilerlemesi · Detayları aç</small><span className="sales-operation-dots">{(job.operations??[]).map((o:any,i:number)=><span key={i} className={o.percent!=null&&o.percent>=100?'done':o.percent!=null&&o.percent>0?'running':'pending'} title={`${o.operation}: ${o.percent==null?'Ölçülemiyor':'%'+fmt(o.percent,1)}`}>{o.operation}<b>{o.percent==null?'—':'%'+fmt(o.percent,0)}</b></span>)}</span></span></>:<span>{loading?'İlerleme okunuyor…':error?'İlerleme alınamadı · Detayları aç':'Operasyon detayları'}</span>}<ChevronRight size={16}/></button>
+}

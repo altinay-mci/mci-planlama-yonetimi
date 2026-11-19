@@ -1,3 +1,4 @@
+import {formCompatibility} from './form-compatibility';
 import { createHash } from 'node:crypto';
 export {blankStockPlan} from './blank-stock-plan.js';
 import initialSchemes from './schemes.json';
@@ -94,16 +95,24 @@ export function validateConfig(config: SchemeConfig): void {
   }
 }
 
-export function suffix(baseCode: string, cooling: string, direction:string='RIGHT'): string {
+export function specialLength(value:string):string {
+  const raw=value.trim().replace(',','.');
+  if(!/^\d{1,6}(?:\.\d{1,3})?$/.test(raw)||Number(raw)<=0||Number(raw)>100000)throw new Error('Özel boy 0’dan büyük, en fazla 100000 mm olmalı (en fazla 3 ondalık hane).');
+  return String(Number(raw));
+}
+export function suffix(baseCode: string, cooling: string, direction:string='RIGHT',customLength?:string): string {
   if (!coolingOptions.some(o => o.code === cooling)) throw new Error('Geçersiz soğutma seçimi.');
   if(!['RIGHT','LEFT'].includes(direction))throw new Error('Geçersiz kesme yönü.');
-  return baseCode + (cooling === 'EXTERNAL' ? '' : `-${cooling}`)+(direction==='LEFT'?'-L':'');
+  const code=baseCode + (cooling === 'EXTERNAL' ? '' : `-${cooling}`)+(direction==='LEFT'?'-L':'')+(customLength!==undefined?`-OAL${specialLength(customLength)}`:'');
+  if(customLength!==undefined&&baseCode&&code.length>25)throw new Error('Özel boy ve soğutma ekleriyle ürün kodu Mikro’nun 25 karakter sınırını aşıyor.');
+  return code;
 }
-function name(template: string, variables: Record<string, string>): string {
-  return template.replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g, (_, key: string) => {
+function name(template: string, variables: Record<string, string>,noDin=false): string {
+  const text=template.replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g, (_, key: string) => {
     if (!Object.hasOwn(variables, key)) throw new Error(`Ad şablonunda bilinmeyen alan: ${key}`);
     return variables[key];
   }).trim();
+  return noDin?text.replace(/(?:\s+\/\s*){2,}/g,' / ').replace(/^\/\s*|\s*\/$/g,'').trim():text;
 }
 export function resolveCandidate(scheme: Scheme, kind: ProductKind, selected: Record<string, string>): Candidate {
   const config = scheme.config;
@@ -119,7 +128,19 @@ export function resolveCandidate(scheme: Scheme, kind: ProductKind, selected: Re
   const vars: Record<string, string> = Object.create(null);
   const semantic: Record<string, string> = Object.create(null);
   const canonicalFeatures: Record<string, string> = { diameter: diameter.key, cooling, direction };
+  // Legacy saved products may still carry series; new generation requires an explicit material.
+  const specialMaterial = selected.material ?? (['5','6'].includes(selected.series) ? 'HSS-E-PM' : selected.series ? 'HSS-E' : '');
+  const customLength=kind==='special'&&selected.customLength!==undefined?specialLength(selected.customLength):undefined;
+  if(customLength!==undefined)suffix('10000',cooling,direction,customLength);
+  if(customLength!==undefined){canonicalFeatures.customLength=customLength;semantic.customLength=customLength;}
+  if(kind==='special'){
+    if(!['HSS-E','HSS-E-PM'].includes(specialMaterial))throw new Error('Özel ürün için HSS-E veya HSS-E-PM malzemesini seçin.');
+    canonicalFeatures.material=specialMaterial;semantic.material=specialMaterial;
+  }
   for (const c of config.components) {
+    if(kind==='standard'&&c.key==='blank'&&selected.blank==='0'){codes.blank='0'.repeat(c.width);vars.blank='';vars.blankEn='';canonicalFeatures.blank='0';semantic.blank='0';continue;}
+    if(customLength!==undefined&&c.key==='blank'){codes.blank='0'.repeat(c.width);vars.blank=`Boy ${customLength.replace('.',',')} mm`;vars.blankEn=`OAL ${customLength} mm`;continue;}
+    if(kind==='special'&&c.key==='series'){codes.series='0'.repeat(c.width);vars.series='';vars.seriesEn='';continue;}
     if (c.key === 'diameter') { codes[c.key] = diameter.code; vars.diameter = diameter.label; vars.diameterEn = diameter.label; continue; }
     if (c.derived === 'diameterPitch') { if (!diameter.pitchCode) throw new Error('Seçilen çapın hatve kodu tanımlı değil.'); codes[c.key] = diameter.pitchCode; continue; }
     if (c.fixed !== undefined) { codes[c.key] = c.fixed; vars[c.key] = c.fixed; vars[`${c.key}En`] = c.fixed; if (c.key !== 'mainGroup') semantic[c.key] = c.fixed; continue; }
@@ -148,7 +169,7 @@ export function resolveCandidate(scheme: Scheme, kind: ProductKind, selected: Re
   const holeEn = flute === '4' ? 'Blind' : flute === '6' ? 'Through' : 'Through-blind';
   const tolerance = vars.tolerance ?? '';
   const tolName = isFormer ? ({ '14': 'ISO 1X (4HX)', '15': 'ISO 2X (6HX)', '16': 'ISO 3X (6GX)' }[codes.tolerance] ?? tolerance) : tolerance;
-  const material = ['5', '6'].includes(series) ? 'HSS-E-PM' : 'HSS-E';
+  const material = kind==='special'?specialMaterial:['5', '6'].includes(series) ? 'HSS-E-PM' : 'HSS-E';
   const coatingName = codes.coating === '0' ? '' : (vars.coating ?? '');
   const nameSize = ['UNF','UNC'].includes(config.threadSystem) ? `${size} ${config.threadSystem}` : config.threadSystem === 'UNJF' ? `UNJF ${size}` : size;
   Object.assign(vars, {
@@ -165,14 +186,16 @@ export function resolveCandidate(scheme: Scheme, kind: ProductKind, selected: Re
   return {
     schemeId: scheme.id, kind, features: canonicalFeatures, technicalKey, baseCode: kind === 'standard' ? baseCode : '', cooling,
     articleCode: kind === 'standard' ? familyCode : null, diameterCode: kind === 'standard' ? order : null,
-    nameTr: name(config.nameTemplateTr, vars), nameEn: name(config.nameTemplateEn, vars), size,
-    blank: vars.blank ?? '', coating: codes.coating === '0' ? 'Kaplamasız' : (vars.coating ?? ''), familyLabel: vars.series ?? config.name,
+    nameTr: name(config.nameTemplateTr, vars,kind==='standard'&&selected.blank==='0'), nameEn: name(config.nameTemplateEn, customLength===undefined?vars:{...vars,blank:vars.blankEn},kind==='standard'&&selected.blank==='0'), size,
+    blank: vars.blank ?? '', coating: codes.coating === '0' ? 'Kaplamasız' : (vars.coating ?? ''), familyLabel: kind==='special'?'':vars.series ?? config.name,
   };
 }
 
+export {formCompatibility} from './form-compatibility';
 export function isFormCompatible(config: SchemeConfig, selected: Record<string,string>): boolean {
-  if(!config.formCompatibility || selected.flute===undefined || selected.form===undefined)return true;
-  return Object.hasOwn(config.formCompatibility,selected.flute) && config.formCompatibility[selected.flute].includes(selected.form);
+  const rules=formCompatibility(config);
+  if(!rules || selected.flute===undefined || selected.form===undefined)return true;
+  return Object.hasOwn(rules,selected.flute) && rules[selected.flute].includes(selected.form);
 }
 export function expandGroups(groups: GenerationGroup[], schemes: Scheme[]): Candidate[] {
   if (!Array.isArray(groups) || !groups.length || groups.length > 20) throw new Error('1–20 aile grubu seçin.');
@@ -190,8 +213,14 @@ export function expandGroups(groups: GenerationGroup[], schemes: Scheme[]): Cand
       if(!Array.isArray(pairs)||!pairs.length||pairs.length>1000||pairs.some(p=>!p||typeof p.diameter!=='string'||typeof p.pitch!=='string'))throw new Error('En az bir geçerli çap–hatve eşleşmesi seçin.');
       if(new Set(pairs.map(p=>JSON.stringify([p.diameter,p.pitch]))).size!==pairs.length)throw new Error('Aynı çap–hatve eşleşmesi iki kez seçilemez.');
     }
-    let combinations: Record<string, string>[] = pairs?pairs.map(p=>({cooling:group.cooling,direction:group.direction,diameter:p.diameter,pitch:p.pitch})):[{ cooling: group.cooling, direction: group.direction }];
+    const materials=group.selections.material;
+    if(group.kind==='special'&&(!Array.isArray(materials)||materials.length!==1||!['HSS-E','HSS-E-PM'].includes(materials[0])))throw new Error('Özel ürün için HSS-E veya HSS-E-PM malzemesini seçin.');
+    const usesCustomLength=group.kind==='special'&&group.selections.customLength!==undefined;
+    const common={cooling:group.cooling,direction:group.direction,...(group.kind==='special'?{material:materials[0],...(usesCustomLength?{customLength:specialLength(group.selections.customLength?.length===1?group.selections.customLength[0]:'')}:{})}:{})};
+    let combinations: Record<string, string>[] = pairs?pairs.map(p=>({...common,diameter:p.diameter,pitch:p.pitch})):[common];
     for (const c of scheme.config.components.filter(c => c.fixed === undefined && !c.derived)) {
+      if(group.kind==='special'&&c.key==='series')continue;
+      if(usesCustomLength&&c.key==='blank')continue;
       if(pairs&&(c.key==='diameter'||c.key==='pitch'))continue;
       const values = c.key === 'diameter' ? group.diameters : group.selections[c.key];
       if (!Array.isArray(values) || !values.length || values.length > 1000 || values.some(v => typeof v !== 'string')) throw new Error(`${c.label} için en az bir seçim yapın.`);
@@ -217,3 +246,9 @@ export * from './requirements.js';
 export * from './production-request-need.js';
 
 export * from './order-view-preferences.js';
+
+export * from './production-reference-fields.js';
+
+export * from './sales-view-preferences.js';
+
+export {resolveOperationLocation,type OperationLocationDetail} from './operation-location.js';

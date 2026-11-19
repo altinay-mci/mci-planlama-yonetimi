@@ -3,6 +3,7 @@ export interface BlankCodeInput {
   material:'HSS'|'PM';
   diameter:string;
   din:string;
+  noDin?:boolean;
   threadSystem?:string;
 }
 export interface BlankCodeRules {prefixByFlute:Record<string,string>;dinSuffixes?:string[];suffixStyle?:'legacy'|'din-code';diameterPrefixes?:Record<string,string>}
@@ -26,12 +27,12 @@ export function deriveBlankCode(input:BlankCodeInput,rules:BlankCodeRules):strin
   if(!['HSS','PM'].includes(input.material))throw new Error('Blank malzemesi HSS veya PM olmalı.');
   const raw=input.diameter.trim();
   const din=input.din.toUpperCase().replace(/\s+/g,'');
-  if(!/^DIN[0-9]+$/.test(din))throw new Error('Blank DIN normu tanımlı değil.');
+  if(!/^DIN[0-9]+$/.test(din)&&!(input.noDin===true&&din===''))throw new Error('Blank DIN normu tanımlı değil.');
   if(rules.suffixStyle!=='din-code'){
     if(!/^M[0-9]+(?:[.,][0-9]+)?$/.test(raw))throw new Error('Bu ölçü için Blank çap gösterimi henüz tanımlı değil.');
-    return `${prefix}-BL-${input.material}-${raw}${(rules.dinSuffixes??['DIN376']).includes(din)?' '+din:''}`;
+    return `${prefix}-BL-${input.material}-${raw}${!din?'-ND':(rules.dinSuffixes??['DIN376']).includes(din)?' '+din:''}`;
   }
-  if(!(rules.dinSuffixes??[]).includes(din))throw new Error('Bu DIN normu Blank kuralında etkin değil.');
+  if(din&&!(rules.dinSuffixes??[]).includes(din))throw new Error('Bu DIN normu Blank kuralında etkin değil.');
   const system=(input.threadSystem??'M').toUpperCase();
   const sizePrefix=rules.diameterPrefixes?.[system];if(!sizePrefix||!/^[A-Z]{1,8}$/.test(sizePrefix))throw new Error('Bu diş tipi için Blank ölçü öneki tanımlı değil.');
   let size=raw.toUpperCase().replace(/\s+/g,'');
@@ -39,7 +40,7 @@ export function deriveBlankCode(input:BlankCodeInput,rules:BlankCodeRules):strin
   if(size.startsWith(knownPrefix))size=size.slice(knownPrefix.length);
   if(!/^\d+(?:[.,]\d+)?(?:\/\d+)?(?:-\d+(?:[.,]\d+)?)?$/.test(size))throw new Error('Blank ölçüsü için geçerli çap/diş gösterimi gerekli.');
   if(['M','MF'].includes(system)&&!/^\d+(?:[.,]\d+)?$/.test(size))throw new Error('Metrik Blank çapı geçersiz.');
-  const code=`${prefix}-BL-${input.material}-${sizePrefix}${size}-D${din.slice(3)}`;
+  const code=`${prefix}-BL-${input.material}-${sizePrefix}${size}${din?'-D'+din.slice(3):'-ND'}`;
   if(code.length>25)throw new Error('Blank kodu Mikro’nun 25 karakter sınırını aşıyor; ölçü kısaltması tanımlanmalı.');
   return code;
 }

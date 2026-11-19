@@ -1,16 +1,4 @@
-import {useEffect,useRef,useState} from 'react';
-import {useAccess} from './access';
-import {defaultOrderView,validOrderView,type OrderViewPreferences} from '../../../packages/core/src/order-view-preferences';
-type Api=(p:string,o?:RequestInit)=>Promise<any>;
-export function useOrderView(api:Api){
- const access=useAccess(),key='mci:order-columns:v1:'+encodeURIComponent(access.username??'local');
- const [preferences,setPreferences]=useState(defaultOrderView),[status,setStatus]=useState('loading'),[message,setMessage]=useState(''),[owner,setOwner]=useState(access.username??'Yerel kullanıcı'),[reload,setReload]=useState(0),[ready,setReady]=useState(false);
- const revision=useRef(0),latest=useRef(preferences),saved=useRef(''),active=useRef(false),working=useRef(false),generation=useRef(0);
- const cache=(p:OrderViewPreferences,pending:boolean)=>{try{localStorage.setItem(key,JSON.stringify({preferences:p,pending,revision:revision.current}))}catch{}};
- useEffect(()=>{active.current=true;setReady(false);setStatus('loading');generation.current++;const g=generation.current;let cached:any;try{cached=JSON.parse(localStorage.getItem(key)??'null')}catch{}if(validOrderView(cached?.preferences)){latest.current=cached.preferences;setPreferences(cached.preferences)}else{latest.current=defaultOrderView();setPreferences(latest.current)}
-  void api('/view-preferences/order-planning').then(r=>{if(!active.current||g!==generation.current)return;if(!validOrderView(r.preferences))throw Error('Görünüm okunamadı.');revision.current=r.revision;setOwner(r.owner);saved.current=JSON.stringify(r.preferences);if(cached?.pending&&validOrderView(cached.preferences)&&cached.revision===r.revision){latest.current=cached.preferences;setPreferences(cached.preferences);setStatus('saving')}else{latest.current=r.preferences;setPreferences(r.preferences);cache(r.preferences,false);setStatus('saved')}setMessage('');setReady(true)}).catch(e=>{if(active.current&&g===generation.current){saved.current=JSON.stringify(latest.current);setMessage((e as Error).message);setStatus('local');setReady(true)}});return()=>{active.current=false;generation.current++};
- },[api,key,reload]);
- useEffect(()=>{if(!ready||JSON.stringify(preferences)===saved.current)return;const timer=setTimeout(async()=>{if(working.current)return;working.current=true;const g=generation.current;try{while(active.current&&g===generation.current&&JSON.stringify(latest.current)!==saved.current){const value=latest.current;setStatus('saving');const result=await api('/view-preferences/order-planning',{method:'POST',body:JSON.stringify({revision:revision.current,preferences:value})});if(!active.current||g!==generation.current)return;revision.current=result.revision;saved.current=JSON.stringify(value);cache(latest.current,JSON.stringify(latest.current)!==saved.current)}if(active.current&&g===generation.current){setStatus('saved');setMessage('')}}catch(e){if(active.current&&g===generation.current){setStatus('local');setMessage((e as Error).message)}}finally{working.current=false}},500);return()=>clearTimeout(timer)},[preferences,ready,api,key]);
- const change=(next:OrderViewPreferences)=>{if(!validOrderView(next))return;latest.current=next;setPreferences(next);cache(next,true);setStatus('saving')};
- return {preferences,change,reset:()=>change(defaultOrderView()),status,message,owner,reload:()=>setReload(v=>v+1),ready};
-}
+import {defaultOrderView,validOrderView,upgradeOrderView} from '../../../packages/core/src/order-view-preferences';
+import {useColumnView} from './use-column-view';
+const config={namespace:'order-columns',endpoint:'/view-preferences/order-planning',defaults:defaultOrderView,valid:validOrderView,upgrade:upgradeOrderView};
+export function useOrderView(api:(p:string,o?:RequestInit)=>Promise<any>){return useColumnView(api,config)}

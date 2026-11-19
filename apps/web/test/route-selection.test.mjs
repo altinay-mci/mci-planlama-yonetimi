@@ -1,8 +1,14 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {matchesRouteContext,selectOperation,selectLocationType,validRouteStep} from '../src/route-selection.ts';
+import {matchesRouteContext,selectOperation,selectLocationType,validRouteStep,operationRouteLocation} from '../src/route-selection.ts';
 const refs={operations:[{code:'K',name:'Blank İşleme',groups:[]},{code:'FG',name:'Kanal Açma',groups:[]}],workCenters:[{code:'BT-01',name:'İşleme',groups:['K']}],groups:[{code:'K',name:'İşleme grubu',groups:[]}]};
 const step={operationCode:'K',description:'Blank İşleme',workCenterType:'center',workCenterCode:'BT-01',setupSeconds:60,runSeconds:10};
+test('operasyon detayı yeri belirler, farklı ürünlerin reçete sürelerini korur',()=>{
+ const details=[{id:'detail-1',operationCode:'K',label:'İşleme',line:0,workCenterType:'group',workCenterCode:'K',priority:1,minQuantity:0,maxQuantity:0}];
+ for(const runSeconds of [10,80]){const selected=operationRouteLocation({...step,runSeconds},{...refs,locationDetails:details},500);assert.equal(selected.issue,undefined);assert.equal(selected.step.workCenterType,'group');assert.equal(selected.step.workCenterCode,'K');assert.equal(selected.step.runSeconds,runSeconds);assert.equal(selected.step.setupSeconds,60);}
+ assert.match(operationRouteLocation(step,{...refs,locationDetails:[]},500).issue,/tanımlı değil/);
+ assert.equal(selectOperation({...step,operationDetailId:'detail-1'},'FG',refs.operations).operationDetailId,undefined);
+});
 test('başka mamulün veya önceki aşamanın rotası gösterim/kayıt hedefi olamaz',()=>{
  const route={productId:'BF-ID',stage:'finished'};
  assert.equal(matchesRouteContext(route,'bf-id','finished'),true);

@@ -1,0 +1,16 @@
+.monitor-edit-dialog .material-picker{grid-column:1/-1;min-width:0;border:1px solid #dce2ee;border-radius:10px;overflow:hidden}
+.material-picker-filters{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,1.4fr);gap:10px;padding:12px;background:#f6f7fb}
+.material-picker-filters label{min-width:0;font-size:12px!important;gap:5px!important}
+.material-picker-filters :is(input,select){width:100%;box-sizing:border-box;min-width:0;padding:8px!important;font-size:13px!important}
+.material-picker-selected{display:flex;flex-wrap:wrap;gap:5px 12px;align-items:center;padding:10px 12px;background:var(--mci-accent-soft,#f1eef9);font-size:12px;line-height:1.5}
+.material-picker-selected>b{font-size:13px}.material-picker-selected>span:first-child{color:#7b8195}.material-picker-selected>small{white-space:nowrap}
+.material-picker-results{max-height:230px;overflow:auto;background:#fff}.material-picker-results table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}
+.material-picker-results thead th{position:sticky;top:0;background:#eef1f7;color:#596581;text-align:left;padding:8px 10px;z-index:1}
+.material-picker-results th:first-child{width:28%}.material-picker-results th:last-child{width:95px}
+.material-picker-results td{padding:8px 10px;border-top:1px solid #e8ebf2;overflow-wrap:anywhere;line-height:1.5}
+.material-picker-results td>label{display:flex!important;flex-direction:row;align-items:center;gap:7px!important;font-size:12px!important;cursor:pointer}
+.material-picker-results input[type=radio]{width:15px!important;height:15px;flex:none;margin:0}
+.material-picker-results td:last-child>small{display:block;color:#8a93a5}.material-picker-results tbody tr{cursor:pointer}.material-picker-results tbody tr:hover{background:#f5f6fc}.material-picker-results tbody tr.selected{background:var(--mci-accent-soft,#f1eef9)}
+.material-picker-results>p{padding:12px;text-align:center;font-size:13px;color:#78839b}
+.material-picker-footer{display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid #e4e8f1;font-size:12px}.material-picker-footer>span{margin-right:auto;color:#7c879e}.material-picker-footer .button{padding:6px 9px;font-size:12px}
+@media(max-width:650px){.material-picker-filters{grid-template-columns:1fr 1fr}.material-picker-filters label:last-child{grid-column:1/-1}.material-picker-results th:first-child{width:35%}.material-picker-results th:last-child{width:65px}}

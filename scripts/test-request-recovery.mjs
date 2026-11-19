@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import {verifiedProductionRequest} from '../apps/api/dist/verified-production-request.js';
+import {ProductionRequestsService} from '../apps/api/dist/production-requests.service.js';
+import {ProductionWorkflowService} from '../apps/api/dist/production-workflow.service.js';
+const ticket={id:'65ff667b-34ec-420d-b4b6-51037d281031',revision:1,status:'uncertain',input:{code:'BL',quantity:500,planningNote:'',depot:0,date:'2026-11-18',due:'2026-11-18',quantities:{}}};
+const row={id:'08999503-40f4-4c2f-8122-57599b0869c1',series:'MCI',number:19,code:'BL',quantity:500,note:'',depot:1,date:'2026-11-18',due:'2026-11-18'};
+let returned=[row],activeDepot=true,writes=0;
+const client={read:async query=>{if(query.includes('FROM dbo.DEPOLAR'))return activeDepot?[{dep_no:1,dep_adi:'Merkez depo'}]:[];assert(query.includes("utl_belge_no=N'MC65ff667b34ec420db4'"));return structuredClone(returned)},call:async()=>{writes++;throw Error('Recovery must not send');}};
+const result=await verifiedProductionRequest(client,ticket);assert.equal(result.number,19);assert.equal(result.depot,1);assert.deepEqual(result.depotResolution,{requested:0,actual:1,name:'Merkez depo'});
+await assert.rejects(verifiedProductionRequest(client,{...ticket,input:{...ticket.input,depot:4}}),/depo/);
+for(const patch of [{code:'OTHER'},{quantity:501},{note:'different'},{date:'2026-11-19'},{due:'2026-11-19'},{series:'OTHER'}]){returned=[{...row,...patch}];await assert.rejects(verifiedProductionRequest(client,ticket),/uyuşmuyor/)}
+for(returned of [[],[row,row]])await assert.rejects(verifiedProductionRequest(client,ticket),/tekil/);
+returned=[row];activeDepot=false;await assert.rejects(verifiedProductionRequest(client,ticket),/depo/);activeDepot=true;
+let saved=[structuredClone(ticket)];const mikro={status:async role=>{assert.equal(role,'planlama')},transferSession:async(role,revision,fn)=>{assert.equal(revision,1);return fn(client)}};
+const service=new ProductionRequestsService(mikro,{});service.saved=async()=>structuredClone(saved);service.save=async ts=>{saved=structuredClone(ts)};
+assert.equal((await service.recover(ticket.id,'planlama')).number,19);assert.equal(saved[0].status,'done');assert.equal((await service.renew(ticket.id,'planlama')).result.number,19);assert.equal((await service.confirm(ticket.id,'planlama')).number,19);assert.equal(writes,0);
+const workflow={id:ticket.id,requestTicket:ticket.id,status:'failed',step:'request',code:'BL',quantity:500,error:'Önceki talebin sonucu belirsiz.'};let workflowSaved,recovers=0;
+const requests={recover:async()=>{recovers++;await new Promise(r=>setTimeout(r,1));return result}};
+const flow=new ProductionWorkflowService(requests,{},mikro);flow.read=async()=>structuredClone(workflowSaved??workflow);flow.save=async w=>{workflowSaved=structuredClone(w)};
+const [a,b]=await Promise.all([flow.status(ticket.id,'planlama'),flow.status(ticket.id,'planlama')]);assert.equal(a.request.number,19);assert.equal(b.request.number,19);assert.equal(a.step,'job');assert.equal(recovers,1);assert.equal(writes,0);
+console.log('PASS: General 0 -> active depot 1 verified, exact reference/identity/quantity/dates/note, no row/duplicate/mismatch rejected, uncertain ticket recovered without any ERP write, concurrent status polling coalesced, existing MCI 19 retained.');

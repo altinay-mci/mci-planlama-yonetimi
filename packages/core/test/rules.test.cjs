@@ -93,7 +93,7 @@ test('sol diş soğutmadan sonra -L alır ve ürün adları sol yönü gösterir
 });
 
 test('özel üründe müşteri zorunlu, kırpılarak saklanır ve teknik kimliği değiştirmez',()=>{
-  const group={schemeId:'scheme-0',kind:'special',selections:{series:['6'],flute:['6'],coating:['0'],form:['2'],blank:['1'],tolerance:['04']},diameters:['M12'],cooling:'ICAR',direction:'LEFT'};
+  const group={schemeId:'scheme-0',kind:'special',selections:{customLength:['100'],material:['HSS-E-PM'],flute:['6'],coating:['0'],form:['2'],blank:['1'],tolerance:['04']},diameters:['M12'],cooling:'ICAR',direction:'LEFT'};
   assert.throws(()=>expandGroups([group],[scheme()]),/müşteri adı/);
   assert.throws(()=>expandGroups([{...group,customerName:'  '}],[scheme()]),/müşteri adı/);
   const a=expandGroups([{...group,customerName:'  Örnek Müşteri  '}],[scheme()])[0];assert.equal(a.customerName,'Örnek Müşteri');

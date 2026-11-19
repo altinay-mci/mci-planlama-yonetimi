@@ -6,5 +6,6 @@ export const productDefinitionOptions={
 };
 export function productDefinition(stage:ProductionStage,code:string,name:string,stored?:{productionMode?:number;productType?:number;outsourcing?:number;revision?:number}){
  const productionMode=stored?.productionMode??{blank:1,semi:2,finished:0}[stage],productType=stored?.productType??0,outsourcing=stored?.outsourcing??0;
- return {stage,code,name,revision:stored?.revision??0,options:productDefinitionOptions,productType:productDefinitionOptions.productType[productType],productionMode:productDefinitionOptions.productionMode[productionMode],outsourcing:productDefinitionOptions.outsourcing[outsourcing],mikroFields:{uru_stok_kod:code,uru_tip:productType,uru_uretimsekli:productionMode,uru_fasonsekli:outsourcing}};
+ const depot=stage==='finished'?6:5;
+ return {stage,code,name,revision:stored?.revision??0,options:productDefinitionOptions,productType:productDefinitionOptions.productType[productType],productionMode:productDefinitionOptions.productionMode[productionMode],outsourcing:productDefinitionOptions.outsourcing[outsourcing],depot,mikroFields:{uru_stok_kod:code,uru_tip:productType,uru_uretimsekli:productionMode,uru_fasonsekli:outsourcing,uru_ongorulendepo:depot}};
 }

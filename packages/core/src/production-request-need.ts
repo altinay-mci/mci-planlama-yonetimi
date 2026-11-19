@@ -1,8 +1,9 @@
 import {blankStockPlan} from './blank-stock-plan.js';
 export function productionRequestNeed(plan:any,code:string,indexes?:{rows:Map<string,any>;items:Map<string,any>}){
  const row=indexes?indexes.rows.get(code):plan.rows?.find((r:any)=>r.code===code),item=indexes?indexes.items.get(code):plan.items?.find((i:any)=>i.code===code);
+ if(row?.grossDemand!==undefined)return {...row,net:row.net+(row.stockReplenishment??0)};
  if(item?.stage!=='blank')return row??(item?{...item,net:0}:undefined);
- const demand=row?.demand??0,minimumStock=plan.policy?.blankMinimumStocks?.[code]??item.sourceMinimum??0;
+ const demand=row?.demand??0,minimumStock=plan.policy?.blankMinimumStocks?.[code]??item.minimumStock??item.sourceMinimum??0;
  const incoming=(plan.supplies??[]).filter((s:any)=>s.code===code).reduce((n:number,s:any)=>n+Number(s.quantity),0);
  return {...item,demand,incoming,minimumStock,net:blankStockPlan(item.stock,incoming,demand,minimumStock).net};
 }

@@ -7,7 +7,7 @@ export function operationProgress(routes:Row[],receipts:Row[]){
   slips.forEach(s=>matched.add(s.id));
   const completed=slips.reduce((n,s)=>n+Number(s.completed),0);
   const defective=slips.reduce((n,s)=>n+Number(s.defective),0);
-  return {...r,phase:r.phase,operation:r.operation,planned:Number(r.planned),completed,defective,remaining:Math.max(0,Number(r.planned)-completed),receiptCount:slips.length,
+  return {...r,operationName:r.operationName,phase:r.phase,operation:r.operation,planned:Number(r.planned),completed,defective,remaining:Math.max(0,Number(r.planned)-completed),receiptCount:slips.length,
    status:Number(r.closed)?'Kapalı':completed>=Number(r.planned)&&Number(r.planned)>0?'Miktar tamamlandı':completed>0||Number(r.started)?'Devam ediyor':'Bekliyor',
    mismatch:Math.abs(Number(r.recordedCompleted)-completed)>0.000001,receipts:slips};
  });

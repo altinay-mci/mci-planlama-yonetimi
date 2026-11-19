@@ -13,10 +13,26 @@ test('tekli/toplu moduna bağlı olmadan kanal, seri, kaplama, form ve tolerans 
   }
   assert.equal(isMultipleSelection('blank'),false);
 });
-test('Form B mevcut kanal seçimini koruyarak Straight Gun Point ekler',()=>{
+test('Helix için Form B reddedilir ve otomatik kanal eklenmez',()=>{
   const next=changeSelection(initial,'form','2',config);
-  assert.deepEqual(next.flute,['4','6']);assert.deepEqual(next.form,['3','2']);
+  assert.deepEqual(next,initial);
   assert.deepEqual(initial.flute,['4']);
+});
+test('kayıtlı algoritmada uyumluluk tablosu eksik olsa da Helix Form B seçilemez',()=>{
+ const noRules={...config,formCompatibility:undefined};
+ assert.deepEqual(changeSelection(initial,'form','2',noRules),initial);
+ const selected=changeSelection({...initial,flute:['4','6'],form:['2']},'flute','6',noRules);
+ assert.deepEqual(selected.form,['3']);
+});
+
+test('Form B yalnız uyumlu kanal seçildiğinde eklenir; kanal kalkınca çıkarılır',()=>{
+  const mixed={...initial,flute:['4','6']};
+  const next=changeSelection(mixed,'form','2',config);
+  assert.deepEqual(next.flute,['4','6']);assert.deepEqual(next.form,['3','2']);
+  const helix=changeSelection(next,'flute','6',config);
+  assert.deepEqual(helix.flute,['4']);assert.deepEqual(helix.form,['3']);
+  const gun=changeSelection({...initial,flute:['6'],form:['2']},'form','3',config);
+  assert.deepEqual(gun.form,['2']);
 });
 test('kanal seçimi değiştiğinde geçersiz form çıkar, former için C kalır',()=>{
   const next=changeSelection({...initial,flute:['4','7'],form:['3','5']},'flute','4',config);

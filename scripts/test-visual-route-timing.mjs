@@ -5,6 +5,8 @@ const steps=[{operationCode:'K',setupSeconds:7200,runSeconds:182},{operationCode
 const result=applyVisualRouteTimes('BL',routes,steps,500);
 assert.equal(result[0].URt_SabitHazirlikSuresi+result[0].URt_DegiskenOperasyonSuresi*500,98200);
 assert.equal(result[1].URt_DegiskenOperasyonSuresi,0);assert.equal(result[0].other,'keep');assert.equal(routes[0].URt_SabitHazirlikSuresi,600);
+const zero=routes.map(r=>({...r,URt_OperasyonSureCarpani:0}));assert(applyVisualRouteTimes('BL',zero,steps,500).every(r=>r.URt_OperasyonSureCarpani===1));assert(zero.every(r=>r.URt_OperasyonSureCarpani===0));
+for(const factor of [null,undefined,2])assert.equal(applyVisualRouteTimes('BL',routes.map(r=>({...r,URt_OperasyonSureCarpani:factor})),steps,500)[0].URt_OperasyonSureCarpani,factor);
 assert.throws(()=>applyVisualRouteTimes('BL',routes,[...steps].reverse(),500),/sırasıyla eşleşmiyor/);
 assert.throws(()=>applyVisualRouteTimes('BL',routes,[{...steps[0],runSeconds:NaN},steps[1]],500),/geçersiz/);
 assert.throws(()=>applyVisualRouteTimes('BL',routes,[{...steps[0],runSeconds:-1},steps[1]],500),/geçersiz/);

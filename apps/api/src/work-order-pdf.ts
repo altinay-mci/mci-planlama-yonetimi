@@ -7,6 +7,13 @@ export const specialCode=(code:string)=>/^181/.test(code)||/^\d{10}(?:-(?:ICA|IC
 export function defaultForm(data:any):FormKind{const output=data.materials.find((m:any)=>Number(m.kind)===1);if(!output)return 'fason';if(/-BL(?:-|$)/i.test(output.code)||/blank/i.test(output.name))return 'blank';if(Number(output.stockKind)===3)return 'semi';return /^180\d{3}0/.test(output.code)?'uncoated':'fason';}
 const fmt=(v:unknown)=>Number(v??0).toLocaleString('tr-TR',{maximumFractionDigits:5});
 const date=(v:unknown)=>v?new Date(String(v)).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul',dateStyle:'short',timeStyle:'short'}):'—';
+export function operationPlaceForForm(o:any):string{
+ const group=o.workCenterGroup?[o.workCenterGroup,o.workCenterGroupName].filter(Boolean).join(' · '):'';
+ const center=o.center?[o.center,o.centerName].filter(Boolean).join(' · '):'';
+ if(center)return [group,center,o.machine?'Makine: '+o.machine:''].filter(Boolean).join('\n');
+ if(group)return group;
+ return 'Üretim yeri tanımlanmamış';
+}
 export async function workOrderPdf(data:any,kind:FormKind){
  const regular=join(process.env.WINDIR??'C:/Windows','Fonts','arial.ttf'),bold=join(process.env.WINDIR??'C:/Windows','Fonts','arialbd.ttf');
  const doc=new PDFDocument({size:'A4',margin:28,bufferPages:true,font:regular,info:{Title:formTitles[kind]+' · '+data.job,Author:'MCi Planlama Yönetimi'}});
@@ -37,7 +44,7 @@ export async function workOrderPdf(data:any,kind:FormKind){
   band('HAMMADDE / ÜRETİM VE TÜKETİM BİLGİSİ');
   table(['Tür','Stok kodu','Malzeme adı','Döküm no','Miktar','Birim'],data.materials.map((m:any)=>[Number(m.kind)===1?'ÜRETİM':'TÜKETİM',m.code,m.name??'', '',fmt(m.quantity),m.unit??'']),[47,126,199,47,58,62]);
   band('HAMMADDE VE SARF MALZEME AÇIKLAMALARI');ensure(29);doc.rect(left,y,width,24).strokeColor('#c9d5e5').stroke();y+=34;
-  band('İŞ AKIŞ BİLGİSİ');table(['Safha','Operasyon adı','İş merkezi / makine','Toplam süre'],data.operations.map((o:any)=>[String(o.phase),o.operationName||o.operation,[o.centerName||o.center,o.machine].filter(Boolean).join(' / '),fmt((Number(o.setup??0)+Number(o.duration??0))/60)+' dk']),[37,242,166,94]);
+  band('İŞ AKIŞ BİLGİSİ');table(['Safha','Operasyon adı','İş merkezi / grup / makine','Toplam süre'],data.operations.map((o:any)=>[String(o.phase),o.operationName||o.operation,operationPlaceForForm(o),fmt((Number(o.setup??0)+Number(o.duration??0))/60)+' dk']),[37,222,186,94]);
   if(!data.operations.length){text('Rota planı bulunamadı.',left,y,width,9);y+=25;}
   if(kind==='blank'||kind==='semi'){
    band('OPERASYON GERÇEKLEŞME / SAHA KAYDI');

@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {productionActualSql,remainingWorkRows} from '../apps/api/dist/planning-work-balances.js';
+import core from '../packages/core/dist/index.js';
+assert(productionActualSql.includes('sth_cins IN (7,8)'));
+const work=[{upl_isemri:'COAT',upl_kodu:'F',upl_uretim_tuket:'1',planned:100},{upl_isemri:'COAT',upl_kodu:'S',upl_uretim_tuket:'0',planned:100}];
+const actual=[{job:'COAT',code:'S',type:'1',quantity:100}];
+const remaining=remainingWorkRows(work,actual);assert.equal(remaining[0].remaining,100);assert.equal(remaining[1].remaining,0);
+const item=(code,stage,bom=[])=>({code,name:code,stage,unit:'ADET',stock:0,minimum:0,issues:[],bom});
+const items=[item('F','finished',[{code:'S',quantity:1}]),item('S','semi',[{code:'B',quantity:1}]),item('B','blank',[{code:'R',quantity:1}]),item('R','raw')];
+const orders=[{id:'O',number:'O',code:'F',due:'2026-11-16',date:'2026-11-16',quantity:100,delivered:0,remaining:100,customer:'C'}];
+const row=(r,c)=>r.rows.find(r=>r.code===c);
+let r=core.calculateRequirements({items,orders,supplies:[{id:'COAT',code:'F',quantity:100,kind:'Fason iş emri',due:'2026-11-16',materials:[]}]});
+assert.equal(row(r,'F').net,0);assert.equal(row(r,'F').productionNeed,100);assert.equal(row(r,'S').grossDemand,100);assert.equal(row(r,'S').net,0);assert.equal(row(r,'B').grossDemand,100);assert.equal(row(r,'B').net,0);
+r=core.calculateRequirements({items,orders,supplies:[{id:'SEMI',code:'S',quantity:100,kind:'Açık iş emri',due:'2026-11-16',orderIds:['O'],materials:[{code:'B',quantity:40}]}]});
+assert.equal(row(r,'S').productionNeed,100);assert.equal(row(r,'S').net,0);assert.equal(row(r,'B').demand,0);assert.equal(row(r,'B').materialShortage,40);assert.deepEqual(row(r,'S').allocations[0].incomingSources[0].orderIds,['O']);
+items[1].stock=25;r=core.calculateRequirements({items,orders,supplies:[{id:'SEMI',code:'S',quantity:40,kind:'Açık iş emri',due:'2026-11-16'}]});assert.equal(row(r,'S').productionNeed,100);assert.equal(row(r,'S').net,35);
+console.log('PASS: subcontract actuals, partial realization, ongoing need separate from new order gap, downstream coating stops duplicate semi/blank demand, direct order links preserved.');

@@ -55,12 +55,12 @@ try {
   });
   await run('Standart/ozel teknik kimlikleri ayri, ozel article uretmez',async()=>{
     special=(await service.create([{...base,kind:'special',cooling:'ICA',customerName:'Örnek Müşteri'}],randomUUID(),'planlama')).items[0];
-    assert.match(special.code,/^[1-9][0-9]{9}-ICA$/);assert.equal(special.articleCode,null);assert.equal(special.shortCode,null);assert.equal(special.orderCode,null);
+    assert.match(special.code,/^[1-9][0-9]{4}-ICA$/);assert.equal(special.articleCode,null);assert.equal(special.shortCode,null);assert.equal(special.orderCode,null);
   });
   await run('Ozel musteri zorunlu ve kalici; sol dis ICAR-L eki, yon duzeltmesi',async()=>{
     await assert.rejects(()=>service.create([{...base,kind:'special',cooling:'ICAR',direction:'LEFT'}],randomUUID(),'planlama'),e=>e.getStatus()===400);
     const item=(await service.create([{...base,kind:'special',cooling:'ICAR',direction:'LEFT',customerName:'  Test Sanayi  '}],randomUUID(),'planlama')).items[0];
-    assert.equal(item.customerName,'Test Sanayi');assert.match(item.code,/^[1-9][0-9]{9}-ICAR-L$/);assert.match(item.nameTr,/Sol Diş/);
+    assert.equal(item.customerName,'Test Sanayi');assert.match(item.code,/^[1-9][0-9]{4}-ICAR-L$/);assert.match(item.nameTr,/Sol Diş/);
     const changed=await service.update(item.id,item.revision,{customerName:'Güncel Müşteri'},'planlama');assert.equal(changed.code,item.code);assert.equal(changed.customerName,'Güncel Müşteri');
     assert.equal((await service.list({q:'Güncel Müşteri'})).total,1);
     await assert.rejects(()=>service.update(changed.id,changed.revision,{customerName:'Yetkisiz'},'arge'),e=>e.getStatus()===403);

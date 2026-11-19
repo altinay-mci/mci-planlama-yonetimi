@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import {ProductionRequestsService} from '../apps/api/dist/production-requests.service.js';
+import {productDefinition} from '../apps/api/dist/product-definition.js';
+for(const [stage,depot]of [['finished',6],['blank',5],['semi',5]])assert.equal(productDefinition(stage,'X','Test').mikroFields.uru_ongorulendepo,depot);
 const service=new ProductionRequestsService({},{});
 let lookups=[];
 const client=(configured,previous)=>({read:async q=>{lookups.push(q);return q.includes('FROM dbo.URUNLER')?configured:previous;}});
 assert.equal((await service.defaultDepot(client([{id:4,name:'Üretim'}],[{id:5}]),'P')).id,4);assert.equal(lookups.length,1);
 assert.equal((await service.defaultDepot(client([],[{id:5,name:'Yarı mamul'}]),'P')).id,5);
+lookups=[];assert.equal((await service.defaultDepot(client([{id:0,name:'Genel'}],[]),'P')).id,0);assert.equal(lookups.length,1);
 await assert.rejects(service.defaultDepot(client([],[]),'P'),/Otomatik depo/);
 await assert.rejects(service.defaultDepot(client([{id:1},{id:2}],[]),'P'),/tutarsız/);
 console.log('PASS: product-card depot first, same-product valid output depot fallback, missing/ambiguous depot blocks; no UI choice or ERP writes.');

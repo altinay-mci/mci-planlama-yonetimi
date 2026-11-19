@@ -1,5 +1,5 @@
 import RequestMaterialSelection,{type MaterialOptions} from './RequestMaterialSelection';
-import {useOffline} from './OfflineQueue';
+import {useOffline} from './OfflineContext';
 import {readProductionWorkflow} from './production-workflow-response';
 import RequestConnections from './RequestConnections';
 import {useEffect,useRef,useState} from 'react';
@@ -10,6 +10,7 @@ export default function ProductionRequest({code,quantity,quantities,api,onClose,
  const offline=useOffline();const localId=useRef(crypto.randomUUID());
  const ref=useRef<HTMLDialogElement>(null),live=useRef(true);
  const noteEdited=useRef(false);
+ const [pollTick,setPollTick]=useState(0);
  const [data,setData]=useState<any>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[workflow,setWorkflow]=useState<any>(null);
  const [materials,setMaterials]=useState<MaterialOptions|null>(null),[materialError,setMaterialError]=useState(''),[choices,setChoices]=useState<Record<string,number>>({});
  const loadMaterials=async()=>{setMaterialError('');try{const d=await api('/planning/requests/material-options?code='+encodeURIComponent(code));if(live.current)setMaterials(d)}catch(e){if(live.current)setMaterialError((e as Error).message)}};
@@ -22,13 +23,14 @@ export default function ProductionRequest({code,quantity,quantities,api,onClose,
  const [amount,setAmount]=useState(quantity),[date,setDate]=useState(today()),[due,setDue]=useState(today()),[planningNote,setPlanningNote]=useState('');
  const load=async()=>{try{const d=await api('/planning/requests/context',{method:'POST',body:JSON.stringify({code,quantities})});if(live.current)setData(d)}catch(e){if(live.current)setError((e as Error).message)}};
  useEffect(()=>{live.current=true;ref.current?.showModal();void load();void api('/planning/requests/workflow?code='+encodeURIComponent(code)).then(response=>{const w=readProductionWorkflow(response?.workflow);if(live.current&&w){setWorkflow(readProductionWorkflow(w));setAmount(w.quantity);setPlanningNote(w.planningNote||'')}}).catch(e=>{if(live.current)setError((e as Error).message)});return()=>{live.current=false}},[code]);
- useEffect(()=>{if(workflow?.status!=='running')return;let cancelled=false;const timer=setTimeout(async()=>{try{const w=await api('/planning/requests/workflow?id='+encodeURIComponent(workflow.id));if(cancelled||!live.current)return;setWorkflow(w);if(w.status==='done'){notify(w.result?.message||'İş emri aktifleştirildi.');void load()}}catch(e){if(!cancelled&&live.current)setError('İşlem sonucu alınamadı. Durumu yenileyin: '+(e as Error).message)}},1500);return()=>{cancelled=true;clearTimeout(timer)}},[workflow]);
+ useEffect(()=>{if(workflow?.status!=='running')return;let cancelled=false;const timer=setTimeout(async()=>{try{const w=readProductionWorkflow(await api('/planning/requests/workflow?id='+encodeURIComponent(workflow.id)));if(!w)throw Error('İşlem durumu doğrulanamadı.');if(cancelled||!live.current)return;setWorkflow(w);setError('');if(w.status==='done'){notify(w.result?.message||'İş emri aktifleştirildi.');void load()}}catch(e){if(!cancelled&&live.current)setError('İşlem sonucu alınamadı. Durumu yenileyin: '+(e as Error).message)}finally{if(!cancelled&&live.current)setPollTick(t=>t+1)}},1500);return()=>{cancelled=true;clearTimeout(timer)}},[workflow,pollTick]);
  const running=busy||workflow?.status==='running',locked=running||workflow?.status==='failed',eligible=data?.creation?.allowed||data?.creation?.manualAllowed;
  const start=async(id:string)=>{setBusy(true);setError('');try{const w=await api('/planning/requests/workflow-start',{method:'POST',body:JSON.stringify({id,...(needsSelection?selectionPayload:{})})});if(live.current)setWorkflow(w)}catch(e){if(live.current)setError((e as Error).message)}finally{if(live.current)setBusy(false)}};
  const create=async()=>{if(offline.enabled){setBusy(true);setError('');try{await api('/offline/queue',{method:'POST',body:JSON.stringify({id:localId.current,kind:'work-order',payload:{code,quantity:amount,date,due,planningNote,allowNoNeed:noNeedApproval,quantities,...selectionPayload}})});notify('İş emri taslağı yerelde kaydedildi. Mikro’ya gönderilmedi.');onClose()}catch(e){setError((e as Error).message)}finally{setBusy(false)}return}const noNeed=!data?.creation?.allowed;if(noNeed&&!window.confirm('Üretim ihtiyacı yok. Yine de '+amount+' adet için iş emri oluşturmak istiyor musunuz?'))return;setBusy(true);setError('');try{const p=await api('/planning/requests/workflow-preview',{method:'POST',body:JSON.stringify({code,quantity:amount,date,due,planningNote,allowNoNeed:noNeed,quantities,...selectionPayload})});await start(p.workflowId)}catch(e){if(live.current)setError((e as Error).message)}finally{if(live.current)setBusy(false)}};
- return <dialog ref={ref} className="production-progress request-dialog" onCancel={e=>{e.preventDefault();if(!running)onClose()}}>
-  <header><div><h2>İş emri oluştur</h2><strong>{code}</strong><p>SBACNC_TEST · Planlama onayı</p></div><button className="button secondary" disabled={running} onClick={onClose}>Kapat</button></header>
+ return <dialog ref={ref} className="production-progress request-dialog" onCancel={e=>{e.preventDefault();onClose()}}>
+  <header><div><h2>İş emri oluştur</h2><strong>{code}</strong><p>SBACNC_TEST · Planlama onayı</p></div><button className="button secondary" onClick={onClose}>Kapat</button></header>
   <p>{offline.enabled?'Çevrimdışı taslak kaydedilir. Stok, ihtiyaç, depo ve rota kontrolleri Mikro bağlantısı geldiğinde yapılır.':'Talep fişi, planlanan iş emri ve aktif iş emri tek işlemle sırayla oluşturulur.'}</p>
+  {workflow?.status==='running'&&<p role="status">İşlem arka planda sürüyor. Bu ekranı kapatıp tekrar açtığınızda mevcut işlemden devam edilir.</p>}
   {error&&<p className="planning-alert" role="alert">{error}</p>}
   {data&&!data.creation?.allowed&&<p className="planning-alert">{data.creation?.reason} {data.creation?.manualAllowed?'Miktar girip ihtiyaçsız üretimi onaylayarak devam edebilirsiniz.':''}</p>}
   <div className="planning-policy"><label>Miktar<input type="number" min="1" step="1" disabled={locked||!eligible} value={amount} onChange={e=>setAmount(Number(e.target.value))}/></label><label>Talep tarihi<input type="date" disabled={locked} value={date} onChange={e=>setDate(e.target.value)}/></label><label>Teslim tarihi<input type="date" min={date} disabled={locked} value={due} onChange={e=>setDue(e.target.value)}/></label></div>

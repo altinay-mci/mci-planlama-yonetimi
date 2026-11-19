@@ -1,4 +1,4 @@
-import {accents,validAccent,type Accent} from './appearance-palette';
+import {accents,validAccent,type Accent} from './appearance-palette.ts';
 export const themes=[{id:'light',label:'Açık',description:'Açık görünüm'}] as const;
 export type Theme=typeof themes[number]['id'];
 export function validTheme(_value:string|null):Theme{return 'light';}

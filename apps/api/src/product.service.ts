@@ -110,7 +110,7 @@ export class ProductService {
       const family = families.find(f => f.articleCode === c.articleCode);
       c.shortCode = family?.shortCode ?? null;
       c.orderCode = c.kind === 'standard' && c.shortCode ? `${c.shortCode} ${c.diameterCode}` : null;
-      c.code = c.kind === 'standard' ? suffix(c.baseCode, c.cooling,c.features.direction) : `10 haneli kod${suffix('',c.cooling,c.features.direction)}`;
+      c.code = c.kind === 'standard' ? suffix(c.baseCode, c.cooling,c.features.direction,c.features.customLength) : `5 haneli kod${suffix('',c.cooling,c.features.direction,c.features.customLength)}`;
     }
     const codeCounts = new Map<string, number>();
     for (const c of candidates.filter(c => c.kind === 'standard')) codeCounts.set(c.code!, (codeCounts.get(c.code!) ?? 0) + 1);
@@ -150,12 +150,12 @@ export class ProductService {
         if (candidate.kind === 'special') {
           let available = false;
           for (let retry = 0; retry < 100; retry++) {
-            baseCode = randomInt(1_000_000_000, 10_000_000_000).toString();
+            baseCode = randomInt(10_000, 100_000).toString();
             if (!await manager.existsBy(ProductEntity, { baseCode })) { available = true; break; }
           }
           if (!available) throw new ConflictException('Özel kod atanamadı; yeniden deneyin.');
         }
-        const details = { ...candidate, baseCode, code: suffix(baseCode, candidate.cooling,candidate.features.direction), shortCode: family?.shortCode ?? null,
+        const details = { ...candidate, baseCode, code: suffix(baseCode, candidate.cooling,candidate.features.direction,candidate.features.customLength), shortCode: family?.shortCode ?? null,
           orderCode: family ? `${family.shortCode} ${candidate.diameterCode}` : null, technical: {} };
         Object.assign(details,automaticStockFields(details,schemes.find(s=>s.id===candidate.schemeId)!.config,candidate.kind));
         if(await manager.existsBy(ProductionCard,{code:details.code}))throw new ConflictException('Üretim kodu ham madde/Blank/yarı mamul kartında kullanılıyor.');
@@ -203,7 +203,7 @@ export class ProductService {
       if(patch.manufacturerCode!==undefined){const value=patch.manufacturerCode.trim();if(value.length>25)throw new BadRequestException('Üretici kodu en fazla 25 karakter olabilir.');details.manufacturerCode=value;}
       if(patch.customerName!==undefined){if(p.kind!=='special'||!patch.customerName.trim()||patch.customerName.trim().length>200)throw new BadRequestException('Müşteri adı yalnız özel ürünlerde 1–200 karakter olabilir.');details.customerName=patch.customerName.trim();}
       const scheme = schemeValue(await manager.findOneByOrFail(SchemeEntity, { id: p.schemeId }));
-      if (patch.features && (scheme.config.components.some(c => c.fixed === undefined && !c.derived && details.features[c.key] !== patch.features![c.key]) || ['cooling','direction'].some(key=>details.features[key]!==patch.features![key]))) {
+      if (patch.features && (scheme.config.components.some(c => c.fixed === undefined && !c.derived && details.features[c.key] !== patch.features![c.key]) || ['cooling','direction',...(p.kind==='special'?['material','customLength']:[])].some(key=>details.features[key]!==patch.features![key]))) {
         const codingChanged = scheme.config.components.some(c => c.fixed === undefined && !c.derived && details.features[c.key] !== patch.features![c.key]);
         const candidate = resolveCandidate(scheme, p.kind as ProductKind, patch.features);
         const match = await manager.getRepository(ProductEntity).createQueryBuilder('other').where('other.identityKey=:key AND other.id<>:id',{key:candidate.technicalKey,id:p.id}).getOne();
@@ -217,12 +217,12 @@ export class ProductService {
         if (p.kind === 'standard' && codingChanged) p.baseCode = candidate.baseCode;
       }
       if (patch.baseCode !== undefined) {
-        if (p.kind === 'special' && !/^[1-9][0-9]{9}$/.test(patch.baseCode)) throw new BadRequestException('Özel ana kod sıfırla başlamayan 10 rakam olmalı.');
+        if (p.kind === 'special' && !/^[1-9][0-9]{4}$/.test(patch.baseCode)&&patch.baseCode!==p.baseCode) throw new BadRequestException('Yeni özel ana kod sıfırla başlamayan 5 rakam olmalı.');
         p.baseCode = patch.baseCode;
       }
       if (patch.technical !== undefined) details.technical = { ...details.technical, ...patch.technical };
       if (patch.active !== undefined) p.active = patch.active;
-      if(patch.baseCode!==undefined||hash(details.features)!==hash(before.data.features))p.code = suffix(p.baseCode, details.features.cooling ?? 'EXTERNAL',details.features.direction??'RIGHT');
+      if(patch.baseCode!==undefined||hash(details.features)!==hash(before.data.features))p.code = suffix(p.baseCode, details.features.cooling ?? 'EXTERNAL',details.features.direction??'RIGHT',p.kind==='special'?details.features.customLength:undefined);
       if(await manager.existsBy(ProductionCard,{code:p.code}))throw new ConflictException('Bu kod üretim stok kartında kullanılıyor.');
       details.code = p.code; details.baseCode = p.baseCode;
       if(details.mikroImport&&hash(details.features)!==hash(before.data.features))details.mikroImport.featuresEdited=true;

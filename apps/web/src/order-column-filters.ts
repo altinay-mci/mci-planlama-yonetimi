@@ -1,13 +1,13 @@
 import type {PlanningOrder} from '@mci/core';
-export type ColumnKey='order'|'product'|'remaining'|'finished'|'semi'|'blank';
+export type ColumnKey='date'|'due'|'customer'|'order'|'product'|'remaining'|'finished'|'semi'|'blank';
 export type ColumnFilters=Record<ColumnKey,string[]|null>;
-export const emptyColumnFilters=():ColumnFilters=>({order:null,product:null,remaining:null,finished:null,semi:null,blank:null});
-export const validColumnFilters=(v:unknown):v is ColumnFilters=>Boolean(v&&typeof v==='object'&&Object.keys(emptyColumnFilters()).every(k=>{const value=(v as any)[k];return value===null||Array.isArray(value)&&value.every(x=>typeof x==='string')}));
+export const emptyColumnFilters=():ColumnFilters=>({date:null,due:null,customer:null,order:null,product:null,remaining:null,finished:null,semi:null,blank:null});
+export const validColumnFilters=(v:unknown):v is ColumnFilters=>Boolean(v&&typeof v==='object'&&Object.keys(emptyColumnFilters()).every(k=>{const value=(v as any)[k];return (value===undefined&&['date','due','customer'].includes(k))||value===null||Array.isArray(value)&&value.every(x=>typeof x==='string')}));
 export function matchesColumnFilters(order:PlanningOrder,filters:ColumnFilters,statuses:Record<string,string[]>,minimum:string,maximum:string){
- const values:Record<ColumnKey,string[]>={order:[order.number],product:[order.customer],remaining:[String(order.remaining)],finished:statuses.finished??[],semi:statuses.semi??[],blank:statuses.blank??[]};
+ const values:Record<ColumnKey,string[]>={date:[order.date],due:[order.due],customer:[order.customer],order:[order.number],product:[order.code,order.customer],remaining:[String(order.remaining)],finished:statuses.finished??[],semi:statuses.semi??[],blank:statuses.blank??[]};
  const min=minimum.trim()?Number(minimum.replace(',','.')):null,max=maximum.trim()?Number(maximum.replace(',','.')):null;
  if(min!==null&&(!Number.isFinite(min)||order.remaining<min)||max!==null&&(!Number.isFinite(max)||order.remaining>max))return false;
- return (Object.keys(values) as ColumnKey[]).every(key=>filters[key]===null||values[key].some(value=>filters[key]!.includes(value)));
+ return (Object.keys(values) as ColumnKey[]).every(key=>filters[key]==null||values[key].some(value=>filters[key]!.includes(value)));
 }
 export type ProductionStage='finished'|'semi'|'blank';
 export type StageCodeFilters=Record<ProductionStage,string[]|null>;

@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
-import {specialCode,defaultForm,workOrderPdf} from '../apps/api/dist/work-order-pdf.js';
+import {specialCode,defaultForm,workOrderPdf,operationPlaceForForm} from '../apps/api/dist/work-order-pdf.js';
+assert.equal(operationPlaceForForm({workCenterGroup:'BK01',workCenterGroupName:'Kayar otomat'}),'BK01 · Kayar otomat');
+assert.equal(operationPlaceForForm({center:'K-01',centerName:'Kayar otomat 1',machine:'M-01'}),'K-01 · Kayar otomat 1\nMakine: M-01');
+assert(operationPlaceForForm({workCenterGroup:'BK01',center:'K-01'}).includes('K-01'));
+assert.equal(operationPlaceForForm({}),'Üretim yeri tanımlanmamış');
 for(const code of ['181758052190104','1111111111','1111111111-ICAR-L-YM','1111111111-BL'])assert.equal(specialCode(code),true);
 for(const code of ['180747132180003','7470-32180003','HL-BL-HSS-M03'])assert.equal(specialCode(code),false);
 for(const [code,stockKind,kind] of [['HL-BL-PM-M03',3,'blank'],['7480-33180514',3,'semi'],['180747132180003',4,'fason'],['180747032180003',4,'uncoated']])assert.equal(defaultForm({materials:[{code,name:code,stockKind,kind:1}]}),kind);

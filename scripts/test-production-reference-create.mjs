@@ -5,7 +5,7 @@ import {databaseOptions} from '../apps/api/dist/database.js';
 import {ProductionService} from '../apps/api/dist/production.service.js';
 import {ProductionReference} from '../apps/api/dist/production.entities.js';
 import {referenceInput,operationDetailInput} from '../apps/api/dist/production-reference-input.js';
-const data=new DataSource(databaseOptions);await data.initialize();const rollback=new Error('ROLLBACK_TEST');const prefix='QA'+randomUUID().slice(0,8);let count=0;
+const data=new DataSource(databaseOptions);await data.initialize();const rollback=new Error('ROLLBACK_TEST');const prefix='Q'+randomUUID().replaceAll('-','').slice(0,1);let count=0;
 try{
  const before=await data.manager.count(ProductionReference);
  await assert.rejects(data.transaction(async manager=>{
@@ -16,7 +16,7 @@ try{
   await add('center','C',{groups:[prefix+'G'],machineCode:prefix+'M'});
   await add('operation','O');
   await assert.rejects(()=>add('machine','M'),/zaten/);
-  await assert.rejects(()=>add('center','BAD',{groups:['MISSING']}),/grup bulunamadı/);
+  await assert.rejects(()=>add('center','BAD',{groups:['ZZZZ']}),/grup bulunamadı/);
   const input=operationDetailInput.parse({operationCode:prefix+'O',label:'İlk detay',workCenterType:'center',workCenterCode:prefix+'C',setupSeconds:60,runSeconds:10});
   const refs=await service.addOperationDetail(input,'planlama');
   assert.equal(refs.operations.find(o=>o.code===prefix+'O').details[0].runSeconds,10);

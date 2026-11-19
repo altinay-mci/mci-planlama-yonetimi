@@ -11,7 +11,7 @@ try{
  await assert.rejects(controller.get('arge',users[0].username));await assert.rejects(controller.get('planlama','unknown-test-user'));
  const defaults=await controller.get('planlama',users[0].username);assert.equal(defaults.revision,0);assert(validOrderView(defaults.preferences));
  const prefs={...defaultOrderView(),visible:['order','product','remaining','semi'],widths:{...defaultOrderView().widths,product:410,semi:220}};
- assert(!validOrderView({...prefs,visible:['order']}));assert(!validOrderView({...prefs,widths:{...prefs.widths,product:9999}}));assert(!validOrderView({...prefs,visible:['product','product']}));assert.equal(clampOrderWidth('product',-1),190);assert.equal(clampOrderWidth('product',9999),600);
+ assert(validOrderView({...prefs,visible:['order']}));assert(!validOrderView({...prefs,visible:[]}));assert(!validOrderView({...prefs,widths:{...prefs.widths,product:9999}}));assert(!validOrderView({...prefs,visible:['product','product']}));assert.equal(clampOrderWidth('product',-1),190);assert.equal(clampOrderWidth('product',9999),700);
  await assert.rejects(controller.save({revision:0,preferences:prefs,username:users[1].username},'planlama',users[0].username));
  await controller.save({revision:0,preferences:prefs},'planlama',users[0].username);
  const reopened=await make().get('planlama',users[0].username);assert.deepEqual(reopened.preferences,prefs);assert.equal(reopened.revision,1);

@@ -15,4 +15,12 @@ function fixture(){
 }
 console.log('PASS: consumed-material guard and minimal job-only material payload; mocked, no ERP writes.');
 
+for(const kind of [3,4]){
+ const f=fixture();f.setRow({upl_Guid:id,upl_uretim_tuket:0,upl_kodu:'OLD',upl_miktar:75,upl_sarfmiktari:75,upl_rezerveden_teslim_edilen:0,upl_rezervasyon_miktari:0});
+ const actual=f.service.source.bind(f.service);f.service.source=async(c,input)=>actual({...c,read:async q=>q.includes('FROM dbo.STOKLAR')?[{sto_kod:'OLD',sto_cins:kind,sto_birim1_ad:'ADET'},{sto_kod:'NEW',sto_cins:kind,sto_birim1_ad:'ADET'}]:c.read(q)},input);
+ const input={kind:'material',id,job:'J',code:'NEW',quantity:75,reason:'Tüketilen ürünü değiştir'};
+ const p=await f.service.preview(input,'planlama');await f.service.confirm(p.token,'planlama');assert.equal(f.calls[0].payload.Kayit[0].upl_kodu,'NEW');assert.equal(f.calls.length,1);
+}
+console.log('PASS: semi-finished and finished consumption rows can be replaced; main recipe is not written.');
+
 {const calls=[];const sql={preview:async(...args)=>{calls.push(['preview',...args]);return {token:'SQL'}},hasTicket:async()=>true,confirm:async(...args)=>{calls.push(['confirm',...args]);return {message:'SQL confirmed'}}};const service=new WorkOrderEditsService({},sql);const input={kind:'receipt',id,job:'J',completed:12,defective:1,reason:'Adet düzeltme'};assert.equal((await service.preview(input,'planlama')).token,'SQL');await service.confirm('SQL','planlama');assert.equal(calls[0][0],'preview');assert.equal(calls[1][0],'confirm');console.log('PASS: receipt preview and confirmation delegate to SQL, no Mikro mutation API.');}

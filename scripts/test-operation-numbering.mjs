@@ -1,0 +1,19 @@
+import assert from 'node:assert/strict';
+import {planJobChanges} from '../apps/api/dist/work-order-plan-change.js';
+const route=(id,code,n)=>({RtP_Guid:id,RtP_SatirNo:n+2,RtP_OperasyonSafhaNo:n+3,RtP_OperasyonKodu:code,RtP_PlanlananIsMerkezi:'C',RtP_PlanlananMiktar:70,RtP_PlanlananSure:0,RtP_PlanlananSetupSuresi:0,RtP_TamamlananMiktar:0,RtP_TamamlananSure:0,RtP_TamamlananSetupSuresi:0,RtP_BozukMiktar:0});
+const material=(id,kind,phase)=>({upl_Guid:id,upl_uretim_tuket:kind,upl_kodu:kind?'OUT':'IN',upl_miktar:70,upl_uret_miktar:kind?0:70,upl_sarfmiktari:kind?0:70,upl_safhano:phase,upl_PlanlamaTipi:0,upl_hesap_tipi:0,upl_sarfturu:0});
+const source={routes:[route('A','01',0),route('B','P',1)],materials:[material('I',0,3),material('O',1,4)],productRoutes:[],operationCards:[{Op_Kodu:'01'},{Op_Kodu:'HT'},{Op_Kodu:'P'}],centers:[{IsM_Kodu:'C'}],receipts:[],operationHistory:[],movements:[],matches:[],request:null};
+const input={job:'J',quantity:70,reason:'Test',operations:source.routes.map(r=>({id:r.RtP_Guid,code:r.RtP_OperasyonKodu,center:'C',setupSeconds:0,runSeconds:0}))};
+for(const operations of [input.operations,[{code:'HT',center:'C',setupSeconds:0,runSeconds:0},{code:'P',center:'C',setupSeconds:0,runSeconds:0}]]){const p=planJobChanges(source,{...input,operations});assert.deepEqual(p.operations.map(o=>o.line),[0,1]);assert.deepEqual(p.operations.map(o=>o.phase),[1,2]);assert.deepEqual(p.operations.map(o=>o.next),[2,0]);assert.deepEqual(p.materials.map(m=>m.phase),[1,2]);}
+const historical={...source,operationHistory:[{OpT_RotaPlan_uid:'A'}]};assert.deepEqual(planJobChanges(historical,input).operations.map(o=>o.phase),[3,4]);
+if(process.argv.includes('--live')){
+ const {RequestJobSqlService}=await import('../apps/api/dist/request-job-sql.service.js');const {MikroApiService}=await import('../apps/api/dist/mikro-api.service.js');const s=new RequestJobSqlService(new MikroApiService()),job='MCI0000020 0001';
+ const state=async()=>{const p=await s.pool('planlama');try{return await s.planChangeSource(p,job)}finally{await p.close()}};
+ const before=await state(),context=await s.planChangeContext(job,'planlama'),original=s.query.bind(s);let deleted=0,checked=false;
+ s.query=async(db,text,params)=>{const rows=await original(db,text,params);if(text.startsWith('DELETE FROM dbo.URETIM_ROTA_PLANLARI'))deleted++;
+  if(deleted===2&&text.startsWith('SELECT * FROM dbo.URETIM_ROTA_PLANLARI WHERE RtP_IsEmriKodu=@job AND RtP_iptal=0')){const all=await original(db,'SELECT * FROM dbo.URETIM_ROTA_PLANLARI WHERE RtP_IsEmriKodu=@job ORDER BY RtP_SatirNo',{job});assert.equal(all.length,2);assert.deepEqual(all.map(r=>r.RtP_SatirNo),[0,1]);assert.deepEqual(all.map(r=>r.RtP_OperasyonSafhaNo),[1,2]);assert.deepEqual(all.map(r=>r.RtP_SonrakiSafhaNo),[2,0]);checked=true;}return rows};
+ const replacement=await s.planChangePreview({job,quantity:context.quantity,reason:'Rollback: replace every old operation',operations:[{code:'HT',center:context.operations[0].center,setupSeconds:0,runSeconds:0},{code:'P',center:context.operations[1].center,setupSeconds:0,runSeconds:0}]},'planlama');assert.equal((await s.planChangeConfirm(replacement.id,'planlama',true)).dryRun,true);assert(checked);assert.equal(deleted,2);assert.deepEqual(await state(),before);
+ const same=await s.planChangePreview({job,quantity:context.quantity,reason:'Rollback: retain unchanged rows after temporary staging',operations:context.operations.map(({id,code,center,setupSeconds,runSeconds})=>({id,code,center,setupSeconds,runSeconds}))},'planlama');assert.equal((await s.planChangeConfirm(same.id,'planlama',true)).dryRun,true);assert.deepEqual(await state(),before);
+ console.log('PASS: actual full replacement leaves exactly two rows starting at 0 and phase 1; unchanged staged rows restored correctly; all SQL test changes rolled back.');
+}
+console.log('PASS: replacement, compaction, linked material phases and preservation of historical phase IDs.');

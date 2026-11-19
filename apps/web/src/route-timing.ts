@@ -2,7 +2,7 @@ import type {RouteStep} from './route-selection.ts';
 export type TimingStage='blank'|'semi'|'finished';
 const validSeconds=(n:number)=>Number.isInteger(n)&&n>=0&&n<=2147483647;
 export function missingBlankGrinding(stage:string,steps:RouteStep[]):boolean{
- if(stage!=='blank')return false;
+ if(stage!=='blank'||!steps.some(s=>s.operationCode.trim()))return false;
  const grinding=steps.filter(s=>s.operationCode.trim().toUpperCase()==='CG');
  return grinding.length===0||grinding.some(s=>!validSeconds(s.runSeconds)||s.runSeconds===0);
 }

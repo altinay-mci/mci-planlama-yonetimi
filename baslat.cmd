@@ -1,15 +1,6 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title MCi Planlama Yonetimi - Yerel Pilot
-if not exist ".env" (
-  echo SQL baglanti ayarlari eksik. README.md dosyasina bakin.
-  pause
-  exit /b 1
-)
-if exist "%APPDATA%\npm\pnpm.cmd" (
-  call "%APPDATA%\npm\pnpm.cmd" dev
-) else (
-  call pnpm dev
-)
-pause
+title MCi Planlama Yonetimi
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\start-local.ps1" -OpenBrowser
+if errorlevel 1 pause
