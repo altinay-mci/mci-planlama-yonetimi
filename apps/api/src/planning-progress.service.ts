@@ -3,11 +3,19 @@ import {salesWhere,salesAmounts} from './planning-sales.js';
 import {BadRequestException,Injectable} from '@nestjs/common';
 import {MikroApiService} from './mikro-api.service.js';
 import {operationProgress} from './planning-progress.js';
+import {readOperationWaiting} from './operation-waiting-source.js';
 const literal=(v:string)=>"N'"+v.replace(/'/g,"''")+"'";
 @Injectable()
 export class PlanningProgressService{
  constructor(private readonly mikro:MikroApiService){}
  private salesCache:{revision:number;until:number;value:any}|null=null;
+ private waitingCache:{revision:number;until:number;value:any}|null=null;
+ async operationWaiting(role:string,refresh=false){
+  const status=await this.mikro.status(role);
+  if(!refresh&&this.waitingCache?.revision===status.settings.revision&&this.waitingCache.until>Date.now())return this.waitingCache.value;
+  const value=await this.mikro.transferSession(role,undefined,readOperationWaiting);
+  this.waitingCache={revision:status.settings.revision,until:Date.now()+30000,value};return value;
+ }
  async salesSummary(role:string,refresh=false){
   const status=await this.mikro.status(role);if(!refresh&&this.salesCache?.revision===status.settings.revision&&this.salesCache.until>Date.now())return this.salesCache.value;
   const value=await this.mikro.transferSession(role,undefined,async c=>{

@@ -8,7 +8,7 @@ export interface BlankCodeInput {
 }
 export interface BlankCodeRules {prefixByFlute:Record<string,string>;dinSuffixes?:string[];suffixStyle?:'legacy'|'din-code';diameterPrefixes?:Record<string,string>}
 export interface SemiCodeRules {removedPrefix:string;coatingValue:string;splitAfter:number;separator:string}
-export const defaultProductionRules={semi:{removedPrefix:'180',coatingValue:'0',splitAfter:4,separator:'-'},blank:{prefixByFlute:{'4':'HL','5':'ST','6':'ST','7':'ST','8':'ST'},dinSuffixes:['DIN371','DIN374','DIN376','DIN5156'],suffixStyle:'din-code' as const,diameterPrefixes:{M:'M',MF:'MF',UNC:'UNC',UNF:'UNF',BSP:'G',UNJF:'UNJF'}}};
+export const defaultProductionRules={semi:{removedPrefix:'180',coatingValue:'0',splitAfter:4,separator:'-'},blank:{prefixByFlute:{'4':'HL','5':'ST','6':'ST','7':'ST','8':'ST'},dinSuffixes:['DIN371','DIN374','DIN376','DIN5156','DIN8140'],suffixStyle:'din-code' as const,diameterPrefixes:{M:'M',MF:'MF',UNC:'UNC',UNF:'UNF',BSP:'G',UNJF:'UNJF'}}};
 
 /** Confirmed: remove 180; coating becomes 0; separator after the first four digits. */
 export function deriveSemiFinishedCode(finishedCode:string,rules:SemiCodeRules=defaultProductionRules.semi):string{

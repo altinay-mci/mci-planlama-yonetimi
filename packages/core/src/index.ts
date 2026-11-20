@@ -1,4 +1,6 @@
 import {formCompatibility} from './form-compatibility';
+import {catalogTapNames} from './catalog-additions.js';
+export {catalogTapNames,addStiCatalogOptions} from './catalog-additions.js';
 import { createHash } from 'node:crypto';
 export {blankStockPlan} from './blank-stock-plan.js';
 import initialSchemes from './schemes.json';
@@ -6,7 +8,7 @@ export {deriveSemiFinishedCode,deriveBlankCode,defaultProductionRules,type Blank
 
 export type ProductKind = 'standard' | 'special';
 export type Role = 'planlama' | 'arge';
-export interface CodeOption { id?: string; code: string; label: string; en?: string }
+export interface CodeOption { id?: string; code: string; label: string; en?: string; tapTypeTr?:string; tapTypeEn?:string }
 export interface Component { key: string; label: string; width: number; fixed?: string; options?: CodeOption[]; variable?: boolean; derived?: 'diameterPitch' }
 export interface Diameter { key: string; label: string; code: string; order: string; pitchCode?: string }
 export interface SchemeConfig {
@@ -72,7 +74,10 @@ export function validateConfig(config: SchemeConfig): void {
     } else {
       if (!Array.isArray(c.options) || !c.options.length || c.options.length > 300) throw new Error(`${c.label}: seçenekleri tanımlayın.`);
       if (new Set(c.options.map(o => o.id ?? o.code)).size !== c.options.length) throw new Error(`${c.label}: seçenek kimlikleri tekil olmalı.`);
-      for (const o of c.options) if (typeof o.code !== 'string' || !/^[A-Za-z0-9.,]+$/.test(o.code) || (!c.variable && o.code.length !== c.width) || !o.label?.trim() || o.label.length > 200) throw new Error(`${c.label}: seçenek kodu veya açıklaması hatalı.`);
+      for (const o of c.options) {
+        if (typeof o.code !== 'string' || !/^[A-Za-z0-9.,]+$/.test(o.code) || (!c.variable && o.code.length !== c.width) || !o.label?.trim() || o.label.length > 200) throw new Error(`${c.label}: seçenek kodu veya açıklaması hatalı.`);
+        if(o.tapTypeTr!==undefined||o.tapTypeEn!==undefined)if(c.key!=='series'||[o.tapTypeTr,o.tapTypeEn].some(v=>typeof v!=='string'||!v.trim()||v.length>100))throw new Error('Katalog serisinin Türkçe ve İngilizce ürün türü birlikte tanımlanmalı (en fazla 100 karakter).');
+      }
     }
   }
   if (new Set(config.diameters.map(d => d.key)).size !== config.diameters.length) throw new Error('Çap anahtarları tekrar edemez.');
@@ -163,8 +168,9 @@ export function resolveCandidate(scheme: Scheme, kind: ProductKind, selected: Re
   const flute = codes.flute;
   const series = codes.series;
   const isFormer = ['7', '8'].includes(flute);
-  const tapType = flute === '8' ? 'Yağ Kanallı Ovalama Kılavuz' : isFormer ? 'Ovalama Kılavuz' : 'Makine Kılavuzu';
-  const tapTypeEn = flute === '8' ? 'Fluteless Taps with Oil Groove' : isFormer ? 'Fluteless Taps' : 'Machine Taps';
+  const catalogNames=catalogTapNames(config,kind,canonicalFeatures);
+  const tapType = catalogNames?.tr??(flute === '8' ? 'Yağ Kanallı Ovalama Kılavuz' : isFormer ? 'Ovalama Kılavuz' : 'Makine Kılavuzu');
+  const tapTypeEn = catalogNames?.en??(flute === '8' ? 'Fluteless Taps with Oil Groove' : isFormer ? 'Fluteless Taps' : 'Machine Taps');
   const hole = flute === '4' ? 'Kör Delik' : flute === '6' ? 'Açık Delik' : 'Açık-Kör Delik';
   const holeEn = flute === '4' ? 'Blind' : flute === '6' ? 'Through' : 'Through-blind';
   const tolerance = vars.tolerance ?? '';

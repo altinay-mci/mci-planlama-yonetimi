@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {mikroUserFields} from '../apps/api/dist/mikro-user-fields.js';
+const require=createRequire(import.meta.url),{seeds,resolveCandidate,coolingOptions}=require('../packages/core/dist/index.js');
+const config=seeds.find(s=>s.threadSystem==='M'),scheme={id:'test',groupId:'test',version:1,active:true,name:config.name,config,createdAt:''};
+const selected={series:'8',flute:'6',form:'2',tolerance:'40',blank:'5',coating:'0',diameter:'M12'};
+const candidate=resolveCandidate(scheme,'standard',selected),fields=mikroUserFields(candidate,config,coolingOptions,'M Straight Gun Point');
+assert.equal(fields.Katalog_serisi,'STI Serisi');assert.equal(fields.Katalog_Tipi_Kodlama,'8');assert.equal(fields.Kilavuz_Tipi,'Helicoil Makine Kılavuzu');assert.equal(fields.Tap_Type,'Helicoil Machine Taps');assert.equal(fields.Tolerans,'6H Mod');assert.equal(fields.Blank_Tipi,'DIN 8140');assert.equal(fields.Product_Name,candidate.nameEn);
+assert.deepEqual(mikroUserFields({...candidate,kind:'special'},config,coolingOptions,''),{});
+console.log('PASS: STI product and Mikro user-field naming, catalog code 8, tolerance 40, DIN 8140, unchanged special-product user fields. No Mikro writes.');

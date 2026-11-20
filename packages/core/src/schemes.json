@@ -37,6 +37,14 @@
             "code": "7",
             "label": "SP-HSS-E",
             "en": "SP-HSS-E"
+          },
+          {
+            "id": "8",
+            "code": "8",
+            "label": "STI Serisi",
+            "en": "STI Series",
+            "tapTypeTr": "Helicoil Makine Kılavuzu",
+            "tapTypeEn": "Helicoil Machine Taps"
           }
         ]
       },
@@ -186,6 +194,12 @@
             "id": "4",
             "code": "4",
             "label": "DIN 5156"
+          },
+          {
+            "id": "5",
+            "code": "5",
+            "label": "DIN 8140",
+            "en": "DIN 8140"
           }
         ]
       },
@@ -303,6 +317,12 @@
             "id": "22",
             "code": "22",
             "label": "ISO2/6H +0,05"
+          },
+          {
+            "id": "40",
+            "code": "40",
+            "label": "6H Mod",
+            "en": "6H Mod"
           }
         ]
       },
@@ -914,6 +934,12 @@
             "id": "4",
             "code": "4",
             "label": "DIN 5156"
+          },
+          {
+            "id": "5",
+            "code": "5",
+            "label": "DIN 8140",
+            "en": "DIN 8140"
           }
         ]
       },
@@ -1031,6 +1057,12 @@
             "id": "22",
             "code": "22",
             "label": "ISO2/6H +0,05"
+          },
+          {
+            "id": "40",
+            "code": "40",
+            "label": "6H Mod",
+            "en": "6H Mod"
           }
         ]
       },
@@ -1667,6 +1699,12 @@
             "id": "4",
             "code": "4",
             "label": "DIN 5156"
+          },
+          {
+            "id": "5",
+            "code": "5",
+            "label": "DIN 8140",
+            "en": "DIN 8140"
           }
         ]
       },
@@ -1689,6 +1727,12 @@
             "id": "25",
             "code": "25",
             "label": "3BX"
+          },
+          {
+            "id": "40",
+            "code": "40",
+            "label": "6H Mod",
+            "en": "6H Mod"
           }
         ]
       },
@@ -2039,6 +2083,12 @@
             "id": "4",
             "code": "4",
             "label": "DIN 5156"
+          },
+          {
+            "id": "5",
+            "code": "5",
+            "label": "DIN 8140",
+            "en": "DIN 8140"
           }
         ]
       },
@@ -2061,6 +2111,12 @@
             "id": "25",
             "code": "25",
             "label": "3BX"
+          },
+          {
+            "id": "40",
+            "code": "40",
+            "label": "6H Mod",
+            "en": "6H Mod"
           }
         ]
       },

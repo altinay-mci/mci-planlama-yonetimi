@@ -2,7 +2,7 @@ import { BadRequestException, Body, Controller, Delete, Get, Headers, Param, Pat
 import type { Response } from 'express';
 import ExcelJS from 'exceljs';
 import { z } from 'zod';
-import { coolingOptions, technicalFields, type Role, type SchemeConfig } from '@mci/core';
+import { catalogTapNames,coolingOptions, technicalFields, type Role, type SchemeConfig } from '@mci/core';
 import {stockCardReferences} from './stock-card-references.js';
 import { ProductService } from './product.service.js';
 
@@ -61,8 +61,9 @@ export class AppController {
       const code = (key: string) => { const c = s.config.components.find(c => c.key === key); return c?.fixed ?? c?.options?.find(o => (o.id ?? o.code) === p.features[key])?.code ?? p.features[key] ?? ''; };
       const label = (key: string, en = false) => { const c = s.config.components.find(c => c.key === key); const o = c?.options?.find(o => (o.id ?? o.code) === p.features[key]); return en ? o?.en ?? o?.label ?? c?.fixed ?? '' : o?.label ?? c?.fixed ?? ''; };
       const flute = code('flute');
-      const tap = flute === '8' ? 'Yağ Kanallı Ovalama Kılavuzu' : flute === '7' ? 'Ovalama Kılavuz' : 'Makine Kılavuzu';
-      const tapEn = flute === '8' ? 'Fluteless Taps with Oil Groove' : flute === '7' ? 'Fluteless Taps' : 'Machine Taps';
+      const catalogNames=catalogTapNames(s.config,p.kind,p.features);
+      const tap = catalogNames?.tr??(flute === '8' ? 'Yağ Kanallı Ovalama Kılavuzu' : flute === '7' ? 'Ovalama Kılavuz' : 'Makine Kılavuzu');
+      const tapEn = catalogNames?.en??(flute === '8' ? 'Fluteless Taps with Oil Groove' : flute === '7' ? 'Fluteless Taps' : 'Machine Taps');
       const hole = flute === '4' ? 'Kör Delik' : flute === '6' ? 'Açık Delik' : 'Açık-Kör Delik';
       const holeEn = flute === '4' ? 'Blind' : flute === '6' ? 'Through' : 'Through-blind';
       const cooling = coolingOptions.find(c => c.code === p.cooling)!;
