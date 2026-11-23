@@ -1,3 +1,4 @@
+import {sharedMikroEnabled} from './shared-mikro.js';
 import {jobOperationLocations} from './operation-location.js';
 import {productionDepots} from './production-depots.js';
 import {firstJobRecords,emptyJobRoutePlan} from './request-first-job.js';
@@ -212,7 +213,12 @@ export class RequestJobSqlService {
  async confirm(id:string,role:string,dryRun=false){await this.mikro.status(role);if(!/^[\da-f-]{36}$/i.test(id))fail('Geçersiz onay.');const ticket=JSON.parse(await readFile('.local/mikro-sql/approvals/'+id+'.json','utf8'));if(ticket.kind)fail('Bu onay iş emri oluşturmak için kullanılamaz.');const worker=this.worker(ticket.requestId);worker.planningNote=ticket.planningNote;worker.materialSelections=ticket.materialSelections??[];worker.materialRevision=ticket.materialRevision;return worker.runConfirm(id,role,dryRun);}
  async activatePreview(requestId:string,role:string,planningNote?:string){await this.mikro.status(role);if(planningNote!==undefined&&(typeof planningNote!=='string'||planningNote.length>40))fail('Planlama notu en fazla 40 karakter olabilir.');const worker=this.worker(requestId);worker.planningNote=planningNote?.trim();return worker.activationPreview(role)}
  async activateConfirm(id:string,role:string,dryRun=false){await this.mikro.status(role);if(!/^[\da-f-]{36}$/i.test(id))fail('Geçersiz onay.');const ticket=JSON.parse(await readFile('.local/mikro-sql/approvals/'+id+'.json','utf8'));if(ticket.kind!=='activate')fail('Bu onay aktifleştirme için değil.');return this.worker(ticket.requestId).activationConfirm(ticket,role,dryRun);}
- async materialOptions(code:string,role:string){const pool=await this.pool(role);try{const recipes=await this.query(pool,'SELECT * FROM dbo.URUN_RECETELERI WHERE rec_anakod=@code AND rec_iptal=0 ORDER BY rec_satirno',{code});const groups=recipeOptions(recipes);for(const g of groups)for(const o of g.options){const stock=(await this.query(pool,'SELECT sto_isim name,sto_birim1_ad unitName FROM dbo.STOKLAR WHERE sto_kod=@code AND sto_iptal=0',{code:o.code}))[0];Object.assign(o,{name:stock?.name??'',unitName:stock?.unitName??'',valid:!!stock&&o.unit===1&&Number.isFinite(o.perUnit)&&o.perUnit>0});}return {code,revision:digest(recipes),groups};}finally{await pool.close()}}
+ async materialOptions(code:string,role:string){
+  const readOptions=async(read:(query:string,code:string)=>Promise<any[]>)=>{const recipes=await read('SELECT * FROM dbo.URUN_RECETELERI WHERE rec_anakod=@code AND rec_iptal=0 ORDER BY rec_satirno',code);const groups=recipeOptions(recipes);for(const g of groups)for(const o of g.options){const stock=(await read('SELECT sto_isim name,sto_birim1_ad unitName FROM dbo.STOKLAR WHERE sto_kod=@code AND sto_iptal=0',o.code))[0];Object.assign(o,{name:stock?.name??'',unitName:stock?.unitName??'',valid:!!stock&&o.unit===1&&Number.isFinite(o.perUnit)&&o.perUnit>0});}return {code,revision:digest(recipes),groups};};
+  if(sharedMikroEnabled())return this.mikro.transferSession(role,undefined,c=>readOptions((q,value)=>c.read(q.replace('@code',"N'"+value.replaceAll("'","''")+"'"))));
+  const pool=await this.pool(role);try{return await readOptions((q,value)=>this.query(pool,q,{code:value}))}finally{await pool.close()}
+ }
+
  async validateMaterials(code:string,role:string,selections:MaterialSelection[]=[],revision?:string){const data=await this.materialOptions(code,role);if(new Set(selections.map(s=>s.recipeId)).size!==selections.length)fail('Aynı reçete satırında birden fazla hammadde seçilemez.');if(data.groups.length&&revision!==data.revision)fail('Hammadde seçenekleri değişti veya güncel seçim yok; seçenekleri yenileyin.');for(const g of data.groups){const selected=selections.find(s=>s.recipeId===g.recipeId);if(!g.options.some(o=>o.option===selected?.option&&(o as any).valid))fail('Reçete satırı '+g.line+': Geçerli bir hammadde seçin.');}if(selections.some(s=>!data.groups.some(g=>g.recipeId===s.recipeId)))fail('Hammadde seçimi reçeteyle eşleşmiyor.');return data;}
  private async activationSource(db:any){
   const s:any=await this.source(db,this.profile.request);
@@ -249,11 +255,12 @@ export class RequestJobSqlService {
   const result={job:this.profile.job,status:1,activatedAt:after.is_Emri_AktiflesmeTarihi,message:'İş emri aktifleştirildi: '+this.profile.job};
   if(dryRun){await tx.rollback();open=false;return {...result,dryRun:true};}await tx.commit();open=false;return result;
  }catch(e){if(open)try{await tx.rollback()}catch{}throw e}finally{await pool.close()}}
+ async checkTransferConnection(role:string){const pool=await this.pool(role);try{const rows=await this.query(pool,"SELECT HAS_PERMS_BY_NAME(N'dbo.ISEMIRLERI',N'OBJECT',N'INSERT') canInsert,HAS_PERMS_BY_NAME(N'dbo.ISEMIRLERI',N'OBJECT',N'UPDATE') canUpdate");if(rows[0]?.canInsert!==1||rows[0]?.canUpdate!==1)fail('Test veritabanında iş emri yazma yetkisi yok.');return {database:'MikroDesktop_SBACNC_TEST',ready:true}}finally{await pool.close()}}
  private async pool(role:string){await requireMikroOnline();
   const status=await this.mikro.status(role);
   if(status.settings.firmCode!=='SBACNC_TEST')fail('SQL işlemi yalnız SBACNC_TEST için kullanılabilir.');
   const c=JSON.parse(await readFile('.local/mikro-sql/settings.json','utf8'));
-  if(c.server!=='192.168.1.184'||c.database!=='MikroDesktop_SBACNC_TEST')fail('SQL test hedefi değişmiş.');
+  if(c.server!==(process.env.MCI_PLANNING_SQL_SERVER||'192.168.1.184')||c.database!=='MikroDesktop_SBACNC_TEST')fail('SQL test hedefi değişmiş.');
   const p=spawnSync('pwsh.exe',['-NoProfile','-NonInteractive','-File','scripts/mikro-secrets.ps1','-Mode','Unprotect'],{input:c.cipher,encoding:'utf8',windowsHide:true,timeout:10000});
   if(p.status!==0)fail('SQL gizli bilgisi açılamadı.');
   const pool=await new sql.ConnectionPool({server:c.server,user:c.user,password:p.stdout.trimEnd(),database:c.database,options:{encrypt:true,trustServerCertificate:true},connectionTimeout:12000,requestTimeout:30000}).connect();

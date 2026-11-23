@@ -1,3 +1,5 @@
+import {createPortalAuth} from './portal-auth.js';
+import {fileURLToPath} from 'node:url';
 import {createAuth} from './auth.js';
 import {ProductionReferenceSync} from './production-reference-sync.js';
 import {SalesViewPreferencesController} from './sales-view-preferences.controller.js';
@@ -57,7 +59,7 @@ async function bootstrap() {
   const host = process.env.API_HOST ?? '127.0.0.1';
   if (host !== '127.0.0.1' || process.env.PILOT_LOCAL_ONLY !== 'true') throw new Error('İlk pilot yalnız 127.0.0.1 üzerinde çalışır. LAN yayını için kullanıcı doğrulaması ve sunucu kurulumu ayrıca tamamlanmalı.');
   if (!process.env.DB_PASSWORD) throw new Error('.env içinde SQL Server bağlantısını hazırlayın (DB_PASSWORD eksik).');
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule,{rawBody:true});
   app.useBodyParser('json',{limit:'8mb'});
   app.useBodyParser('urlencoded',{extended:false,limit:'16kb'});
   app.use(helmet({ contentSecurityPolicy: false }));
@@ -67,8 +69,9 @@ async function bootstrap() {
     if (!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(request.socket.remoteAddress ?? '')) { response.status(403).json({ message: 'Bu deneme sürümü yalnız bu bilgisayardan kullanılabilir.' }); return; }
     next();
   });
-  const auth=await createAuth();
+  const auth=process.env.MCI_PORTAL_ENABLED==='true'?createPortalAuth():await createAuth();
   app.use(auth.middleware);
+  if(process.env.MCI_PORTAL_ENABLED==='true')app.useStaticAssets(fileURLToPath(new URL('../../web/dist/',import.meta.url)));
   app.use(offlineCache());
   app.useGlobalFilters(new Errors());
   await app.listen(Number(process.env.API_PORT ?? 3100), host);

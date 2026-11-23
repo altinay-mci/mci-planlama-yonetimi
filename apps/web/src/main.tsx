@@ -1,3 +1,4 @@
+import {portalEnabled} from './portal';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
@@ -6,6 +7,8 @@ import './style.css';
 import './brand.css';
 import './appearance-generated.css';
 import './appearance.css';
+import './portal.css';
 import {initializeAppearance} from './appearance';
 initializeAppearance();
+if(portalEnabled)document.documentElement.dataset.portal='true';
 createRoot(document.getElementById('root')!).render(<React.StrictMode><AccessGate><App/></AccessGate></React.StrictMode>);
