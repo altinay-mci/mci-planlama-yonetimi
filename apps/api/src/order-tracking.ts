@@ -27,12 +27,16 @@ export function orderTracking(snapshot:any,series:string,sequence:number,custome
   const jobs=supplies.filter(s=>s.kind!=="Satın alma"&&relatedCodes.has(s.code)).map(s=>{
    const linked=(s.orderLinks??[]).some((l:any)=>key(l.orderId)===key(o.id));
    return {job:s.id,code:s.code,productName:rows.get(s.code)?.shortCode||s.code,stage:rows.get(s.code)?.stage??'finished',linked,allocated:links.get(key(o.id)+'\0'+s.id+'\0'+s.code)??0,remaining:positive(s.quantity),due:validDate(s.due),status:s.status,kind:s.kind,
-    departures:(s.departures??[]).map((d:any)=>({date:d.date,quantity:d.quantity,unit:d.unit,contractor:d.contractorName||d.contractorCode||'Firma belirtilmemiş',days:d.days})),
+    departures:(s.departures??[]).map((d:any)=>({id:d.id,date:d.date,quantity:d.quantity,unit:d.unit,contractor:d.contractorName||d.contractorCode||'Firma belirtilmemiş',days:d.days})),
     materialShortages:(snapshot.materialCommitments??[]).filter((m:any)=>m.job===s.id&&m.output===s.code&&m.shortage>0).map((m:any)=>({code:m.code,quantity:m.shortage}))};
   }).sort((a,b)=>Number(b.linked)-Number(a.linked)||String(a.due??'').localeCompare(String(b.due??'')));
   const linked=jobs.filter(j=>j.linked&&j.code===o.code),production=linked.filter(j=>!j.departures.length).reduce((n,j)=>n+j.allocated,0),outsourced=linked.filter(j=>j.departures.length).reduce((n,j)=>n+j.allocated,0);
   const uncovered=stock===null?null:Math.max(0,o.remaining-stock-production-outsourced);
+  // Show product departures independently of reservations; one movement can appear under multiple outputs.
+  const departureCount=new Set(jobs.flatMap(j=>j.departures.map((d:any,i:number)=>d.id?key(d.id):j.job+'\0'+i))).size;
+  const productProduction=jobs.filter(j=>j.code===o.code&&!j.departures.length).reduce((n,j)=>n+j.remaining,0);
   const reasons:string[]=[];
+  if(departureCount>0)reasons.push('Ürüne ait fason çıkışı var; çıkış miktarları satır detayında gösterilir.');
   if(o.issue)reasons.push(o.issue);
   if(stock!==null&&stock>=o.remaining)reasons.push('Stoktan karşılanabilir; depo hazırlığı ayrıca doğrulanmalı.');
   else{
@@ -43,7 +47,7 @@ export function orderTracking(snapshot:any,series:string,sequence:number,custome
    if(positive(a?.uncoated)>0)reasons.push('Kaplamasız malzeme mevcut; bitmiş ürün stoğu değildir.');
    reasons.push(...(row?.issues??[]));
   }
-  return {id:o.id,line:o.line,code:o.code,shortName:row?.shortCode??'',name:row?.name??'',quantity:o.quantity,delivered:o.delivered,remaining:o.remaining,due:validDate(o.due),stock,production,outsourced,uncovered,reasons:[...new Set(reasons)],jobs};
+  return {id:o.id,line:o.line,code:o.code,shortName:row?.shortCode??'',name:row?.name??'',quantity:o.quantity,delivered:o.delivered,remaining:o.remaining,due:validDate(o.due),stock,production,productProduction,outsourced,departureCount,uncovered,reasons:[...new Set(reasons)],jobs};
  }).sort((a:any,b:any)=>a.line-b.line);
- return {loaded:true,readAt:snapshot.readAt,lines,summary:{total:lines.length,ready:lines.filter((l:any)=>l.stock!==null&&l.stock>=l.remaining).length,production:lines.filter((l:any)=>l.production>0).length,outsourced:lines.filter((l:any)=>l.outsourced>0).length,unlinked:lines.filter((l:any)=>l.uncovered===null||l.uncovered>0).length}};
+ return {loaded:true,readAt:snapshot.readAt,lines,summary:{total:lines.length,ready:lines.filter((l:any)=>l.stock!==null&&l.stock>=l.remaining).length,production:lines.filter((l:any)=>l.productProduction>0).length,outsourced:lines.filter((l:any)=>l.departureCount>0).length,unlinked:lines.filter((l:any)=>l.uncovered===null||l.uncovered>0).length}};
 }
