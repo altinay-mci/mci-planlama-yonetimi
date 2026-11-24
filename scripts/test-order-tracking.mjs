@@ -19,6 +19,16 @@ test('product production is visible without an order link and excludes outsource
 test('outsourced and production plans do not double count',()=>{const s=fixture();s.supplies[0].departures=[{quantity:5,date:'2026-11-24',unit:'ADET',days:0}];const l=orderTracking(s,'B2B',1,'C').lines[0];assert.equal(l.outsourced,8);assert.equal(l.production,0);assert.equal(l.stock+l.production+l.outsourced+l.uncovered,10)});
 test('missing unit conversion is unknown rather than zero stock',()=>{const s=fixture();s.orders[0].issue='Birim dönüşümü gerekli';const l=orderTracking(s,'B2B',1,'C').lines[0];assert.equal(l.stock,null);assert.equal(l.uncovered,null)});
 
+test('semi stock uses distinct recipe items, not blank stock, job quantities or customer allocations',()=>{
+ const s=fixture();s.items=[{code:'P',stage:'finished',bom:[{code:'S'},{code:'S'}]},
+ {code:'S',stage:'semi',unit:'ADET',stock:33,bom:[{code:'B'}]},
+ {code:'B',stage:'blank',unit:'ADET',stock:500,bom:[]}];
+ assert.equal(orderTracking(s,'B2B',1,'C').lines[0].semiStock,33);
+ assert.equal(orderTracking(s,'B2B',2,'C').lines[0].semiStock,33);
+ s.items[1].stock=0;assert.equal(orderTracking(s,'B2B',1,'C').lines[0].semiStock,0);
+ s.items[1].unit='KG';assert.equal(orderTracking(s,'B2B',1,'C').lines[0].semiStock,null);
+});
+
 test('recipe-linked semi production is shown without order allocation, even with sufficient finished stock; blank jobs stay hidden',()=>{
  const s=fixture();s.rows[0].allocations[0].stock=10;
  s.items=[{code:'P',stage:'finished',bom:[{code:'SEMI'},{code:'SEMI'}]},
