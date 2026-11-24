@@ -14,6 +14,15 @@ const schema=z.object({revision:z.number().int().min(0),useMikroMinimum:z.boolea
 @Controller('api/planning')
 export class PlanningController{
  constructor(private readonly workflow:ProductionWorkflowService,private readonly service:PlanningService,private readonly progress:PlanningProgressService,private readonly jobs:PlanningJobsService,private readonly requests:ProductionRequestsService,private readonly requestJobs:RequestJobSqlService,private readonly monitor:WorkOrderMonitorService,private readonly edits:WorkOrderEditsService){}
+ @Get('order-tracking') async orderTracking(@Query() query:unknown,@Headers('x-pilot-role') role:string){
+  const p=z.object({series:z.string().max(30),sequence:z.coerce.number().int().positive(),customer:z.string().min(1).max(100),firm:z.coerce.number().int().min(0),branch:z.coerce.number().int().min(0),kind:z.coerce.number().int().min(0),job:z.string().max(100).optional(),code:z.string().max(100).optional()}).strict().safeParse(query);
+  if(!p.success)throw new BadRequestException('Sipariş takip isteği geçersiz.');
+  const data:any=await this.service.tracking(p.data.series,p.data.sequence,p.data.customer,role,p.data);
+  if(!p.data.job)return data;
+  if(!p.data.code||!data.lines?.some((l:any)=>l.jobs.some((j:any)=>j.job===p.data.job&&j.code===p.data.code)))throw new BadRequestException('İş emri bu siparişin ürünlerinde bulunamadı.');
+  const detail=await this.progress.read(p.data.code,role,p.data.job);
+  return {readAt:detail.readAt,jobs:detail.jobs.map(j=>({job:j.job,progress:j.progress,operations:j.operations.map((o:any)=>({phase:o.phase,name:o.operationName||o.operation,planned:o.planned,completed:o.completed,remaining:o.remaining,defective:o.defective,status:o.status,mismatch:o.mismatch})),unmatched:j.unmatched.length}))};
+ }
  @Get('operation-waiting') operationWaiting(@Query() query:unknown,@Headers('x-pilot-role') role:string){const p=z.object({refresh:z.enum(['0','1']).default('0')}).strict().safeParse(query);if(!p.success)throw new BadRequestException('Operasyon listesi isteğini kontrol edin.');return this.progress.operationWaiting(role,p.data.refresh==='1')}
  @Get('work-orders/raw-materials') rawMaterials(@Query('q') q:string='',@Headers('x-pilot-role') role:string){if(q.length>100)throw new BadRequestException('Arama en fazla 100 karakter olabilir.');return this.edits.materials(q,role)}
  @Get('work-orders/materials') searchMaterials(@Query() query:unknown,@Headers('x-pilot-role') role:string){const text=z.string().max(100).regex(/^[^\x00-\x1f]*$/);const p=z.object({kind:z.enum(['all','finished','semi','blank','raw']).default('all'),code:text.default(''),name:text.default(''),page:z.coerce.number().int().min(1).max(100000).default(1)}).strict().safeParse(query);if(!p.success)throw new BadRequestException('Malzeme arama filtrelerini kontrol edin.');return this.edits.searchMaterials(p.data,role)}

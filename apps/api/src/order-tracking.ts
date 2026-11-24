@@ -1,0 +1,49 @@
+// Read model only: allocations are planning suggestions, never Mikro reservations.
+const key=(v:unknown)=>String(v??'').replace(/[{}]/g,'').toLowerCase();
+const positive=(v:unknown)=>Math.max(0,Number(v)||0);
+const validDate=(v:unknown)=>/^20\d\d-\d\d-\d\d$/.test(String(v))?String(v):null;
+export function orderTracking(snapshot:any,series:string,sequence:number,customer:string,scope:{firm:number;branch:number;kind:number}){
+ const rows=new Map<string,any>((snapshot.rows??[]).map((r:any)=>[r.code,r]));
+ const supplies:any[]=snapshot.supplies??[];
+ // Explicit link quantities share one capacity across every order, before filtering.
+ const capacities=new Map(supplies.map(s=>[s.id+'\0'+s.code,positive(s.quantity)]));
+ const links=new Map<string,number>();
+ for(const order of snapshot.orders??[]){
+  if(order.issue)continue;
+  const allocation=rows.get(order.code)?.allocations.find((a:any)=>key(a.orderId)===key(order.id)&&a.parent===order.number);
+  let needed=Math.max(0,positive(order.remaining)-positive(allocation?.stock));
+  for(const supply of supplies.filter(s=>s.code===order.code)){
+   const linked=(supply.orderLinks??[]).filter((l:any)=>key(l.orderId)===key(order.id)).reduce((n:number,l:any)=>n+positive(l.quantity),0);
+   const capacityKey=supply.id+'\0'+supply.code;
+   const quantity=Math.min(needed,linked,capacities.get(capacityKey)??0);
+   if(quantity>0){links.set(key(order.id)+'\0'+capacityKey,quantity);capacities.set(capacityKey,(capacities.get(capacityKey)??0)-quantity);needed-=quantity;}
+  }
+ }
+ const orders=(snapshot.orders??[]).filter((o:any)=>o.series===series&&o.sequence===sequence&&o.customerCode===customer&&o.firm===scope.firm&&o.branch===scope.branch&&o.kind===scope.kind);
+ const lines=orders.map((o:any)=>{
+  const row=rows.get(o.code),a=row?.allocations.find((v:any)=>key(v.orderId)===key(o.id)&&v.parent===o.number);
+  const stock=o.issue||!a?null:Math.min(positive(o.remaining),positive(a?.stock));
+  const relatedCodes=new Set([o.code,...[...rows.values()].filter(r=>r.grossAllocations?.some((g:any)=>key(g.orderId)===key(o.id))).map(r=>r.code)]);
+  const jobs=supplies.filter(s=>s.kind!=="Satın alma"&&relatedCodes.has(s.code)).map(s=>{
+   const linked=(s.orderLinks??[]).some((l:any)=>key(l.orderId)===key(o.id));
+   return {job:s.id,code:s.code,productName:rows.get(s.code)?.shortCode||s.code,stage:rows.get(s.code)?.stage??'finished',linked,allocated:links.get(key(o.id)+'\0'+s.id+'\0'+s.code)??0,remaining:positive(s.quantity),due:validDate(s.due),status:s.status,kind:s.kind,
+    departures:(s.departures??[]).map((d:any)=>({date:d.date,quantity:d.quantity,unit:d.unit,contractor:d.contractorName||d.contractorCode||'Firma belirtilmemiş',days:d.days})),
+    materialShortages:(snapshot.materialCommitments??[]).filter((m:any)=>m.job===s.id&&m.output===s.code&&m.shortage>0).map((m:any)=>({code:m.code,quantity:m.shortage}))};
+  }).sort((a,b)=>Number(b.linked)-Number(a.linked)||String(a.due??'').localeCompare(String(b.due??'')));
+  const linked=jobs.filter(j=>j.linked&&j.code===o.code),production=linked.filter(j=>!j.departures.length).reduce((n,j)=>n+j.allocated,0),outsourced=linked.filter(j=>j.departures.length).reduce((n,j)=>n+j.allocated,0);
+  const uncovered=stock===null?null:Math.max(0,o.remaining-stock-production-outsourced);
+  const reasons:string[]=[];
+  if(o.issue)reasons.push(o.issue);
+  if(stock!==null&&stock>=o.remaining)reasons.push('Stoktan karşılanabilir; depo hazırlığı ayrıca doğrulanmalı.');
+  else{
+   if(!linked.length)reasons.push(jobs.length?'Ürün veya alt ürünlerinde iş emri var; bu siparişle bağlantısı doğrulanmadı.':'Siparişe bağlı açık iş emri bulunamadı.');
+   if(outsourced>0)reasons.push('Fason çıkışı var; dönüş miktarı ve tarihi doğrulanmalı.');
+   if(linked.some(j=>j.materialShortages.length))reasons.push('Bağlı iş emrinde malzeme eksikliği var.');
+   if(uncovered&&uncovered>0)reasons.push('Kalan miktarın bir bölümü için üretim bağlantısı gerekli.');
+   if(positive(a?.uncoated)>0)reasons.push('Kaplamasız malzeme mevcut; bitmiş ürün stoğu değildir.');
+   reasons.push(...(row?.issues??[]));
+  }
+  return {id:o.id,line:o.line,code:o.code,shortName:row?.shortCode??'',name:row?.name??'',quantity:o.quantity,delivered:o.delivered,remaining:o.remaining,due:validDate(o.due),stock,production,outsourced,uncovered,reasons:[...new Set(reasons)],jobs};
+ }).sort((a:any,b:any)=>a.line-b.line);
+ return {loaded:true,readAt:snapshot.readAt,lines,summary:{total:lines.length,ready:lines.filter((l:any)=>l.stock!==null&&l.stock>=l.remaining).length,production:lines.filter((l:any)=>l.production>0).length,outsourced:lines.filter((l:any)=>l.outsourced>0).length,unlinked:lines.filter((l:any)=>l.uncovered===null||l.uncovered>0).length}};
+}
