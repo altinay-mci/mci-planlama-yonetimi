@@ -10,7 +10,7 @@ test('document and customer scope must match exactly',()=>{const s=fixture();ass
 
 test('product production is visible without an order link and excludes outsourced and lower-stage quantities',()=>{
  const s=fixture();s.supplies[0].orderLinks=[];
- s.rows.push({code:'SEMI',grossAllocations:[{orderId:'a'}]});
+ s.rows.push({code:'SEMI',stage:'semi',grossAllocations:[{orderId:'a'}]});
  s.supplies.push({id:'LOWER',code:'SEMI',quantity:100,orderLinks:[]},{id:'OUT',code:'P',quantity:50,orderLinks:[],departures:[{id:'D',quantity:50}]});
  const result=orderTracking(s,'B2B',1,'C'),line=result.lines[0];
  assert.equal(line.productProduction,10);assert.equal(result.summary.production,1);
@@ -18,6 +18,24 @@ test('product production is visible without an order link and excludes outsource
 });
 test('outsourced and production plans do not double count',()=>{const s=fixture();s.supplies[0].departures=[{quantity:5,date:'2026-11-24',unit:'ADET',days:0}];const l=orderTracking(s,'B2B',1,'C').lines[0];assert.equal(l.outsourced,8);assert.equal(l.production,0);assert.equal(l.stock+l.production+l.outsourced+l.uncovered,10)});
 test('missing unit conversion is unknown rather than zero stock',()=>{const s=fixture();s.orders[0].issue='Birim dönüşümü gerekli';const l=orderTracking(s,'B2B',1,'C').lines[0];assert.equal(l.stock,null);assert.equal(l.uncovered,null)});
+
+test('recipe-linked semi production is shown without order allocation, even with sufficient finished stock; blank jobs stay hidden',()=>{
+ const s=fixture();s.rows[0].allocations[0].stock=10;
+ s.items=[{code:'P',stage:'finished',bom:[{code:'SEMI'},{code:'SEMI'}]},
+  {code:'SEMI',stage:'semi',bom:[{code:'BLANK'}]},
+  {code:'BLANK',stage:'blank',bom:[{code:'RAW'}]},
+  {code:'RAW',stage:'raw',bom:[]}];
+ s.supplies.push({id:'SEMI-JOB',code:'SEMI',quantity:30,orderLinks:[]},
+  {id:'BLANK-JOB',code:'BLANK',quantity:200,orderLinks:[]},
+  {id:'RAW-JOB',code:'RAW',quantity:500,orderLinks:[]},
+  {id:'SEMI-OUT',code:'SEMI',quantity:20,orderLinks:[],departures:[{id:'D1',quantity:20}]});
+ const result=orderTracking(s,'B2B',1,'C'),l=result.lines[0];
+ assert.equal(l.semiProduction,30);assert.equal(result.summary.production,1);
+ assert.equal(l.stock,10);assert.equal(l.uncovered,0);
+ assert.deepEqual(l.jobs.map(j=>j.job).sort(),['JOB','SEMI-JOB','SEMI-OUT']);
+ assert.equal(l.departureCount,1);
+ assert.equal(orderTracking(s,'B2B',2,'C').lines[0].semiProduction,30);
+});
 
 test('unlinked product departures are visible without covering the customer order',()=>{
  const s=fixture();s.supplies[0].orderLinks=[];s.supplies[0].departures=[{id:'D1',quantity:20},{id:'D2',quantity:50}];
