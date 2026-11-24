@@ -1,4 +1,5 @@
 import {orderTracking} from './order-tracking.js';
+import {readTrackingOrders,TrackingOrdersCache} from './tracking-orders.js';
 import {productionActualSql,remainingWorkRows} from './planning-work-balances.js';
 import {orderDocumentNotes} from './planning-order-notes.js';
 import {openWorkOrderCounts} from './planning-open-jobs.js';
@@ -17,23 +18,38 @@ const date=(v:unknown)=>String(v??'').slice(0,10);
 export class PlanningService{
  constructor(private readonly mikro:MikroApiService){}
  private snapshot:any=null;private writing=false;
+ private trackingOrders=new TrackingOrdersCache();
+ private trackingSource?:{base:any;orders:any[];snapshot:any};
+ private resultCache=new WeakMap<object,{policy:string;value:ReturnType<PlanningService['buildResult']>}>();
  private trackingRefresh:Promise<unknown>|null=null;private trackingFailure=false;private trackingAttempt=0;
  async tracking(series:string,sequence:number,customer:string,role:string,scope:{firm:number;branch:number;kind:number}){
-  const data:any=await this.current(role);
+  let data:any=await this.current(role);
+  let ordersReadAt:string|undefined,orderWarning:string|undefined;
+  const base=this.snapshot;
+  if(base?.trackingVersion===2){
+   try{
+    const orders=await this.trackingOrders.get(base.settingsRevision,()=>this.mikro.transferSession(role,base.settingsRevision,c=>readTrackingOrders(c)));
+    ordersReadAt=orders.readAt;
+    if(this.trackingSource?.base!==base||this.trackingSource?.orders!==orders.orders)
+     this.trackingSource={base,orders:orders.orders,snapshot:{...base,orders:orders.orders}};
+    data=await this.result({},this.trackingSource!.snapshot);
+   }catch{orderWarning='Sipariş değişiklikleri henüz doğrulanamadı; son kayıtlı bilgiler gösteriliyor.';}
+  }
   const outdated=!data.loaded||this.snapshot?.trackingVersion!==2||Date.now()-Date.parse(data.readAt)>60000;
   if(outdated&&!this.trackingRefresh&&Date.now()-this.trackingAttempt>30000){
    this.trackingAttempt=Date.now();this.trackingFailure=false;
    this.trackingRefresh=this.refresh(role).catch(()=>{this.trackingFailure=true}).finally(()=>{this.trackingRefresh=null});
   }
   if(!data.loaded||this.snapshot?.trackingVersion!==2)return {loaded:false,refreshing:!!this.trackingRefresh,warning:this.trackingFailure?'Üretim verileri alınamadı. Yeniden deneyin.':null};
-  return {...orderTracking(data,series,sequence,customer,scope),refreshing:!!this.trackingRefresh,stale:outdated,warning:this.trackingFailure?'Güncelleme yapılamadı; son kayıtlı bilgiler gösteriliyor.':null};
+  return {...orderTracking(data,series,sequence,customer,scope),ordersReadAt,refreshing:!!this.trackingRefresh,stale:outdated,warning:orderWarning??(this.trackingFailure?'Güncelleme yapılamadı; son kayıtlı bilgiler gösteriliyor.':null)};
  }
  private async policy():Promise<Policy>{try{return JSON.parse(await readFile('.local/planning/policy.json','utf8'))}catch(e){if((e as NodeJS.ErrnoException).code==='ENOENT')return {revision:0,minimums:{},useMikroMinimum:true};throw e}}
  async settings(role:string){await this.mikro.status(role);return this.policy()}
  async savePolicy(value:Policy,role:string){await this.mikro.status(role);if(this.writing)throw new ConflictException('Ayar kaydı sürüyor.');this.writing=true;try{const old=await this.policy();if(old.revision!==value.revision)throw new ConflictException('Ayarlar değişti; yeniden yükleyin.');const next={...value,revision:value.revision+1};await mkdir('.local/planning',{recursive:true});await writeFile('.local/planning/policy.tmp',JSON.stringify(next));await rename('.local/planning/policy.tmp','.local/planning/policy.json');return next}finally{this.writing=false}}
  async current(role:string){const status=await this.mikro.status(role);if(!this.snapshot){try{const saved=JSON.parse(await readFile('.local/planning/snapshot.json','utf8'));if(saved.settingsRevision===status.settings.revision)this.snapshot=saved}catch(e){if((e as NodeJS.ErrnoException).code!=='ENOENT')throw e}}if(this.snapshot?.settingsRevision!==status.settings.revision)this.snapshot=null;return this.snapshot?this.result():{loaded:false,policy:await this.policy()}}
  async calculate(quantities:Record<string,number>,role:string){await this.mikro.status(role);if(!this.snapshot)throw new BadRequestException('Önce Mikro verilerini yenileyin.');return this.result(quantities)}
- private async result(quantities:Record<string,number>={}){const p=await this.policy();const s=this.snapshot;const items:PlanningItem[]=s.items.map((i:any)=>({...i,minimumStock:i.stage==='blank'?(p.blankMinimumStocks?.[i.code]??0):0,minimum:p.minimums[i.code]??(p.useMikroMinimum?i.sourceMinimum:0)}));const result=calculateRequirements({items,orders:s.orders,supplies:s.supplies,quantities});return {loaded:true,readAt:s.readAt,startedAt:s.startedAt,firm:'SBACNC_TEST',settingsRevision:s.settingsRevision,stockSource:"Mikro stok toplamı",collectionSource:"BiWMS bağlantısı bekleniyor",policy:p,supplies:s.supplies,items:items.map(i=>({code:i.code,name:i.name,stage:i.stage,openJobs:s.openJobs?.[i.code]??{total:0,active:0,planned:0},shortCode:i.shortCode,netSales:s.netSales?.[i.code]??0,bom:i.bom,unit:i.unit,stock:i.stock,issues:i.issues,minimum:i.minimum,minimumStock:i.minimumStock,sourceMinimum:s.sourceMinimum[i.code]??0})),warnings:s.warnings,...result}}
+ private async result(quantities:Record<string,number>={},s:any=this.snapshot){const p=await this.policy();const policyKey=JSON.stringify(p);const useCache=Object.keys(quantities).length===0;const cached=this.resultCache.get(s);if(useCache&&cached?.policy===policyKey)return cached.value;const value=this.buildResult(s,p,quantities);if(useCache)this.resultCache.set(s,{policy:policyKey,value});return value}
+ private buildResult(s:any,p:Policy,quantities:Record<string,number>){const items:PlanningItem[]=s.items.map((i:any)=>({...i,minimumStock:i.stage==='blank'?(p.blankMinimumStocks?.[i.code]??0):0,minimum:p.minimums[i.code]??(p.useMikroMinimum?i.sourceMinimum:0)}));const result=calculateRequirements({items,orders:s.orders,supplies:s.supplies,quantities});const value={loaded:true,readAt:s.readAt,startedAt:s.startedAt,firm:'SBACNC_TEST',settingsRevision:s.settingsRevision,stockSource:"Mikro stok toplamı",collectionSource:"BiWMS bağlantısı bekleniyor",policy:p,supplies:s.supplies,items:items.map(i=>({code:i.code,name:i.name,stage:i.stage,openJobs:s.openJobs?.[i.code]??{total:0,active:0,planned:0},shortCode:i.shortCode,netSales:s.netSales?.[i.code]??0,bom:i.bom,unit:i.unit,stock:i.stock,issues:i.issues,minimum:i.minimum,minimumStock:i.minimumStock,sourceMinimum:s.sourceMinimum[i.code]??0})),warnings:s.warnings,...result};return value}
  private refreshPromise:Promise<any>|null=null;
  async refresh(role:string){if(this.refreshPromise)return this.refreshPromise;this.refreshPromise=this.refreshSnapshot(role).finally(()=>{this.refreshPromise=null});return this.refreshPromise;}
  private async refreshSnapshot(role:string){const startedAt=new Date().toISOString();const snapshot=await this.mikro.transferSession(role,undefined,async c=>{
