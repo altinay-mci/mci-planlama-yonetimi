@@ -29,4 +29,52 @@ html[data-portal=true] body{background:#f4f7fa;color:#253b4b;font-family:Arial,s
 :root[data-portal=true] .pilot-label{background:#e8f5f5;color:#087d87;border-color:#c9e4e7}
 :root[data-portal=true]{--navy:#173d49;--orange:#0d7f89;--gold:#0d7f89;--line:#dbe4ed;--muted:#6b8191}
 :root[data-portal=true] .nav-item.active svg,:root[data-portal=true] .eyebrow{color:#0d7f89}
+
+/* Dense planning workspace: keep detail information available without tall list rows. */
+:root[data-portal=true] .compact-workspace main{padding:10px 14px}
+:root[data-portal=true] .compact-workspace main>.info-box{padding:6px 10px;margin:0 0 8px;font-size:11px;line-height:1.4}
+:root[data-portal=true] .compact-workspace .production-workspace-tabs{margin-bottom:8px;padding:3px;gap:4px}
+:root[data-portal=true] .compact-workspace .production-workspace-tabs button{padding:8px 10px;min-height:34px;font-size:12px}
+:root[data-portal=true] .orders-workspace .page-heading{margin:0 0 6px;gap:10px}
+:root[data-portal=true] .orders-workspace .page-heading h1{font-size:22px;line-height:1.2;margin:2px 0}
+:root[data-portal=true] .orders-workspace .page-heading p{display:none}
+:root[data-portal=true] .orders-workspace .page-heading .eyebrow{font-size:10px;margin:0}
+:root[data-portal=true] .orders-workspace .planning-tabs{margin-bottom:6px}
+:root[data-portal=true] .orders-workspace .planning-tabs button{padding:6px 10px;font-size:12px}
+:root[data-portal=true] .orders-workspace .planning-summary{margin:6px 0;gap:7px}
+:root[data-portal=true] .orders-workspace .planning-summary>button,
+:root[data-portal=true] .orders-workspace .planning-summary>div{min-height:38px;padding:5px 10px;gap:4px 9px}
+:root[data-portal=true] .orders-workspace .planning-summary b{font-size:21px}
+:root[data-portal=true] .orders-workspace>.info-box{margin:5px 0;padding:5px 9px;font-size:11px}
+:root[data-portal=true] .orders-workspace .order-column-filter-bar{margin:5px 0;gap:8px;font-size:11px}
+:root[data-portal=true] .orders-workspace .order-column-filter-bar .button{padding:4px 8px;min-height:28px;font-size:11px}
+:root[data-portal=true] .orders-workspace .wb-toolbar{margin:5px 0;gap:6px}
+:root[data-portal=true] .orders-workspace .wb-search{padding:5px 8px}
+:root[data-portal=true] .orders-workspace .wb-search input{font-size:13px;padding:2px 0}
+:root[data-portal=true] .orders-workspace .wb-button{padding:6px 9px;font-size:12px;min-height:30px}
+:root[data-portal=true] .orders-workspace .wb-list-meta{margin:4px 0;font-size:11px}
+:root[data-portal=true] .orders-workspace .wb-table>thead>tr>th{padding:6px 8px;font-size:11px}
+:root[data-portal=true] .orders-workspace .wb-table>tbody>tr:not(.wb-inline-row)>td{padding:7px 8px;font-size:12px;line-height:1.35}
+:root[data-portal=true] .orders-workspace .wb-table .order-filter-heading{font-size:11px;gap:4px}
+:root[data-portal=true] .orders-workspace .wb-full-customer,
+:root[data-portal=true] .orders-workspace .wb-product-description{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
+:root[data-portal=true] .orders-workspace .wb-product-description{font-size:11px;margin:2px 0}
+:root[data-portal=true] .orders-workspace .wb-remaining{font-size:18px;line-height:1.2}
+:root[data-portal=true] .orders-workspace .wb-table .wb-secondary{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+:root[data-portal=true] .orders-workspace .wb-collected{display:none}
+:root[data-portal=true] .orders-workspace .wb-status{font-size:11px;line-height:1.3;gap:4px}
+:root[data-portal=true] .orders-workspace .wb-stage-values{margin-top:3px;font-size:12px}
+:root[data-portal=true] .orders-workspace .wb-stage-head-key{font-size:10px}
+:root[data-portal=true] .orders-workspace .wb-common-plan{font-size:10px;line-height:1.3;margin-top:3px}
+:root[data-portal=true] .orders-workspace .wb-fit-screen .wb-table{min-width:1040px}
+:root[data-portal=true] .orders-workspace .wb-fit-screen .wb-resize{cursor:default;border-right-color:transparent}
+@media(min-width:901px){
+ :root[data-portal=true] .compact-workspace .production-workspace-tabs{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+ :root[data-portal=true] .orders-workspace .workbench-table-scroll{max-height:max(260px,calc(100dvh - 390px))}
+ :root[data-portal=true] .compact-workspace{grid-template-columns:160px minmax(0,1fr)}
+ :root[data-portal=true] .compact-workspace .sidebar{width:160px;padding:12px 8px}
+ :root[data-portal=true] .compact-workspace .main-wrap{margin-left:160px}
+ :root[data-portal=true] .compact-workspace .nav-item{padding:10px 8px;font-size:13px;gap:8px}
+ :root[data-portal=true] .compact-workspace .nav-caption{margin:12px 8px;font-size:11px}
+}
 @media(max-width:900px){:root[data-portal=true] .sidebar nav{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px}:root[data-portal=true] .sidebar .nav-item{width:auto;flex:1 1 145px;justify-content:flex-start}:root[data-portal=true] .production-workspace-tabs button{padding:10px}}
