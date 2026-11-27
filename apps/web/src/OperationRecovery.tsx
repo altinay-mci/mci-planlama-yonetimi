@@ -1,0 +1,9 @@
+import {useState} from 'react';
+import './operation-recovery.css';
+type Api=(path:string,options?:RequestInit)=>Promise<any>;
+export default function OperationRecovery({job,api,onDone}:{job:string;api:Api;onDone:(message:string)=>void}){
+ const [rows,setRows]=useState<any[]|null>(null),[preview,setPreview]=useState<any>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const run=async(work:()=>Promise<void>)=>{if(busy)return;setBusy(true);setError('');try{await work()}catch(e){setPreview(null);setError((e as Error).message)}finally{setBusy(false)}};
+ const post=(path:string,body:unknown)=>api('/planning/jobs/'+path,{method:'POST',body:JSON.stringify(body)});
+ return <section className="operation-recovery" aria-label="Bildirim kurtarma"><button className="button secondary" disabled={busy} onClick={()=>run(async()=>{setPreview(null);setRows(await api('/planning/jobs/recoveries?job='+encodeURIComponent(job)))})}>{busy?'Kontrol ediliyor…':'Bildirim kurtarma · Kontrol et'}</button>{error&&<p role="alert">{error}</p>}{rows?.length===0&&<p>Uzlaştırma bekleyen bildirim yok.</p>}{rows?.map(row=><p className="operation-recovery-row" key={row.id}>{row.quantity} adet · <button className="button secondary" disabled={busy} onClick={()=>run(async()=>setPreview(await post('recovery-preview',{id:row.id})))}>Mikro kayıtlarını doğrula</button></p>)}{preview&&<div className="operation-recovery-result" role="status"><p>{preview.message}</p>{['reconcile','complete-stock'].includes(preview.action)&&<button className="button primary" disabled={busy} onClick={()=>run(async()=>{const result=await post('recovery-confirm',{id:preview.id,fingerprint:preview.fingerprint});setPreview(null);setRows(null);onDone(result.message)})}>{preview.action==='complete-stock'?'Onayla · Eksik stok fişini tamamla':'Onayla · Kaydı uzlaştır'}</button>}</div>}</section>;
+}

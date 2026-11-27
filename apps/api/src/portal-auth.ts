@@ -35,7 +35,9 @@ export function createPortalAuth(){
    res.status(403).json({message:'Bu işlem için departman yetkiniz yok.'});return;
   }
   const testWorkflow=process.env.MCI_PLANNING_TEST_TRANSFER==='true'&&req.method==='POST'&&['/api/planning/requests/workflow-start','/api/planning/requests/workflow-resume'].includes(path);
-  if(!testWorkflow&&!['GET','HEAD'].includes(req.method)&&!['/api/planning/requests/context','/api/planning/requests/workflow-preview','/api/planning/refresh','/api/planning/calculate','/api/view-preferences/order-planning','/api/view-preferences/sales-operations','/api/mikro-settings/test','/api/planning-actions/read','/api/planning-actions/refresh'].includes(path)){res.status(403).json({message:'Bu aşamada planlama yalnız veri okuma için açık. Mikro’ya yazma işlemleri kapalı.'});return}
+  // Service-level OperationReport permission and target checks still run for both routes.
+  const recovery=['yonetim','planlama'].includes(identity.department)&&req.method==='POST'&&['/api/planning/jobs/recovery-preview','/api/planning/jobs/recovery-confirm'].includes(path);
+  if(!testWorkflow&&!recovery&&!['GET','HEAD'].includes(req.method)&&!['/api/planning/requests/context','/api/planning/requests/workflow-preview','/api/planning/refresh','/api/planning/calculate','/api/view-preferences/order-planning','/api/view-preferences/sales-operations','/api/mikro-settings/test','/api/planning-actions/read','/api/planning-actions/refresh'].includes(path)){res.status(403).json({message:'Bu aşamada planlama yalnız veri okuma için açık. Mikro’ya yazma işlemleri kapalı.'});return}
   if(!path.startsWith('/api/')&&!['GET','HEAD'].includes(req.method)){res.sendStatus(403);return}
   if(identity.requestedRole&&!roles.includes(identity.requestedRole as 'planlama'|'arge')){res.status(403).json({message:'Bu çalışma alanı için yetkiniz yok.'});return}
   req.headers['x-pilot-role']=identity.requestedRole||roles[0];

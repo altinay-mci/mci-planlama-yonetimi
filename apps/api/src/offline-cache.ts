@@ -7,13 +7,13 @@ const digest=(s:string)=>createHash('sha256').update(s).digest('hex');
 const cacheable=new Set(['/api/planning/requests/material-options','/api/planning','/api/planning/progress','/api/planning/sales','/api/planning/work-orders','/api/planning/work-orders/raw-materials','/api/planning/jobs','/api/planning/jobs/pdf','/api/planning/jobs/form','/api/planning/requests']);
 export function offlineCache(){return async(req:Request,res:Response,next:NextFunction)=>{try{
  const offline=await offlineEnabled(),url=new URL(req.originalUrl,'http://local'),path=url.pathname.replace(/\/$/,'');
- const status=sharedMikroEnabled()?await sharedMikroStatus():JSON.parse(await readFile('.local/mikro-api/settings.json','utf8').catch(()=>'{"settings":{}}'));
  if(offline&&path==='/api/planning/requests/context'&&req.method==='POST'){
   if(req.headers['x-pilot-role']!=='planlama'){res.status(403).json({message:'Planlama yetkisi gerekir.'});return}
   res.json({offline:true,creation:{allowed:true,manualAllowed:false,reason:'Çevrimdışı taslak; güncel stok ve ihtiyaçlar aktarımda kontrol edilir.'},requests:[],defaultDepot:null,depotError:''});return;
  }
  if(req.method!=='GET'||!cacheable.has(path)){next();return}
  if(req.headers['x-pilot-role']!=='planlama'){res.status(403).json({message:'Planlama yetkisi gerekir.'});return}
+ const status=sharedMikroEnabled()?await sharedMikroStatus():JSON.parse(await readFile('.local/mikro-api/settings.json','utf8').catch(()=>'{"settings":{}}'));
  url.searchParams.delete('refresh');url.searchParams.sort();const key=digest(JSON.stringify(status.settings)+path+'?'+url.searchParams.toString()),file='.local/offline/cache/'+key+'.json';
  if(offline){let cached:any;try{cached=JSON.parse(await readFile(file,'utf8'))}catch(e){if((e as NodeJS.ErrnoException).code!=='ENOENT')throw e}
   if(!cached&&path==='/api/planning'){

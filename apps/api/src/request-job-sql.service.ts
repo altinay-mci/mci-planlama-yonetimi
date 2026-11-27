@@ -1,3 +1,4 @@
+import {validateSqlTarget} from './planning-write-policy.js';
 import {sharedMikroEnabled} from './shared-mikro.js';
 import {jobOperationLocations} from './operation-location.js';
 import {productionDepots} from './production-depots.js';
@@ -48,7 +49,7 @@ export class RequestJobSqlService {
   const ticket={id:randomUUID(),kind:'center-change',job,routeId,center,revision:status.settings.revision,expires:Date.now()+600000,fingerprint:digest(source)};
   await mkdir('.local/mikro-sql/approvals',{recursive:true});await writeFile('.local/mikro-sql/approvals/'+ticket.id+'.json',JSON.stringify(ticket));return ticket;
  }finally{await pool.close()}}
- async centerChangeConfirm(id:string,role:string,dryRun=false){const status=await this.mikro.status(role);if(!/^[\da-f-]{36}$/i.test(id))fail('Geçersiz iş merkezi onayı.');
+ async centerChangeConfirm(id:string,role:string,dryRun=false){await this.mikro.requireWrites(role,'WorkOrderUpdate');const status=await this.mikro.status(role);if(!/^[\da-f-]{36}$/i.test(id))fail('Geçersiz iş merkezi onayı.');
   const ticket=JSON.parse(await readFile('.local/mikro-sql/approvals/'+id+'.json','utf8'));if(ticket.kind!=='center-change'||ticket.revision!==status.settings.revision||Date.now()>ticket.expires)fail('İş merkezi kontrolü geçersiz veya süresi dolmuş.');
   const pool=await this.pool(role),tx=new sql.Transaction(pool);let open=false;
   try{await tx.begin(sql.ISOLATION_LEVEL.SERIALIZABLE);open=true;
@@ -92,7 +93,7 @@ export class RequestJobSqlService {
   await mkdir('.local/mikro-sql/approvals',{recursive:true});await writeFile('.local/mikro-sql/approvals/'+ticket.id+'.json',JSON.stringify(ticket));
   return {id:ticket.id,...current.plan,linkedRequest:!!current.source.request,warnings:['Yalnız bu iş emrinin miktarı, malzeme ve operasyon planı güncellenir. Ana reçete ve ürün rotası değişmez.',...(current.source.request?['Bağlı talebin miktarı ve eşleşmesi de aynı adetle güncellenir.']:[]),'Malzeme miktarları mevcut tüketim oranlarıyla hesaplanır. Kaldırılan operasyonun tüketimi kalan uygun aşamaya aktarılır.']};
  }finally{await pool.close()}}
- async planChangeConfirm(id:string,role:string,dryRun=false){const status=await this.mikro.status(role);if(!/^[\da-f-]{36}$/i.test(id))fail('Geçersiz düzenleme onayı.');
+ async planChangeConfirm(id:string,role:string,dryRun=false){await this.mikro.requireWrites(role,'WorkOrderUpdate');const status=await this.mikro.status(role);if(!/^[\da-f-]{36}$/i.test(id))fail('Geçersiz düzenleme onayı.');
   const ticket=JSON.parse(await readFile('.local/mikro-sql/approvals/'+id+'.json','utf8'));
   if(ticket.kind!=='plan-change'||ticket.revision!==status.settings.revision||Date.now()>ticket.expires)fail('Düzenleme kontrolü geçersiz veya süresi dolmuş.');
   const pool=await this.pool(role),tx=new sql.Transaction(pool);let open=false;
@@ -142,7 +143,7 @@ export class RequestJobSqlService {
    return {...ticket,name:source.header.is_Ismi,materials:source.materials.length,operations:source.routes.length,request:source.request?{series:source.request.utl_evrak_seri,number:source.request.utl_evrak_sira}:null,warnings:['İş emri, malzeme ve rota planı Mikro kayıtlarından kaldırılır. İşlem öncesi kayıtlar yedeklenir.',source.request?'Bağlı üretim talep fişi de silinir.':'Bu iş emrine bağlı üretim talep fişi yok.','Ürün kartı, ana reçete, ürün rotası ve stok miktarları değişmez.']};
   }finally{await pool.close()}
  }
- async deleteConfirm(id:string,role:string,dryRun=false){
+ async deleteConfirm(id:string,role:string,dryRun=false){await this.mikro.requireWrites(role,'WorkOrderDelete');
   const status=await this.mikro.status(role);if(!/^[\da-f-]{36}$/i.test(id))fail('Geçersiz silme onayı.');
   const ticket=JSON.parse(await readFile('.local/mikro-sql/approvals/'+id+'.json','utf8'));
   if(ticket.kind!=='delete'||ticket.revision!==status.settings.revision||Date.now()>ticket.expires)fail('Silme kontrolünün süresi dolmuş veya hedef değişmiş.');
@@ -189,7 +190,7 @@ export class RequestJobSqlService {
    return {id:ticket.id,job,name:source.header.is_Ismi,warnings:['İş emri Kapalı durumundan Aktif durumuna alınır.','Üretim miktarları, malzeme planı, operasyonlar ve tamamlama fişleri korunur. Tamamlanmış operasyonlar sıfırlanmaz.']};
   }finally{await pool.close()}
  }
- async reopenConfirm(id:string,role:string,dryRun=false){
+ async reopenConfirm(id:string,role:string,dryRun=false){await this.mikro.requireWrites(role,'WorkOrderUpdate');
   const status=await this.mikro.status(role);if(!/^[\da-f-]{36}$/i.test(id))fail('Geçersiz yeniden aktifleştirme onayı.');
   const ticket=JSON.parse(await readFile('.local/mikro-sql/approvals/'+id+'.json','utf8'));
   if(ticket.kind!=='reopen'||ticket.revision!==status.settings.revision||Date.now()>ticket.expires)fail('Onay geçersiz, süresi dolmuş veya Mikro hedefi değişmiş.');
@@ -235,7 +236,7 @@ export class RequestJobSqlService {
   return {request:s.t,header:h,materials,routes,stockCheck};
  }
  private async activationPreview(role:string){const pool=await this.pool(role);try{const source=await this.activationSource(pool);const ticket={id:randomUUID(),kind:'activate',requestId:this.profile.request,planningNote:this.planningNote,expires:Date.now()+600000,fingerprint:digest(source),summary:{job:this.profile.job,code:this.profile.product,planningNote:this.planningNote??source.header.is_Aciklama??'',quantity:source.request.utl_miktari,depot:source.request.utl_depo_no,operations:source.routes.map((r:any)=>({code:r.RtP_OperasyonKodu,seconds:r.RtP_PlanlananSure,setup:r.RtP_PlanlananSetupSuresi,center:r.RtP_PlanlananIsMerkezi})),warnings:source.routes.some((r:any)=>!r.RtP_PlanlananIsMerkezi)?['Rota planında iş merkezi boş olan operasyonlar var. Aktifleştirme bu eksikleri değiştirmez.']:[]}};await mkdir('.local/mikro-sql/approvals',{recursive:true});await writeFile('.local/mikro-sql/approvals/'+ticket.id+'.json',JSON.stringify(ticket));return ticket;}finally{await pool.close()}}
- private async activationConfirm(ticket:any,role:string,dryRun:boolean){const pool=await this.pool(role),tx=new sql.Transaction(pool);let open=false;try{
+ private async activationConfirm(ticket:any,role:string,dryRun:boolean){await this.mikro.requireWrites(role,'WorkOrderActivate');const pool=await this.pool(role),tx=new sql.Transaction(pool);let open=false;try{
   await tx.begin(sql.ISOLATION_LEVEL.SERIALIZABLE);open=true;
   await new sql.Request(tx).query("DECLARE @r int EXEC @r=sys.sp_getapplock @Resource=N'MCi-request-plan',@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000 IF @r<0 THROW 51000,'Planlama kilidi alinamadi',1");
   await this.identify(tx,this.profile.request);
@@ -260,7 +261,7 @@ export class RequestJobSqlService {
   const status=await this.mikro.status(role);
   if(status.settings.firmCode!=='SBACNC_TEST')fail('SQL işlemi yalnız SBACNC_TEST için kullanılabilir.');
   const c=JSON.parse(await readFile('.local/mikro-sql/settings.json','utf8'));
-  if(c.server!==(process.env.MCI_PLANNING_SQL_SERVER||'192.168.1.184')||c.database!=='MikroDesktop_SBACNC_TEST')fail('SQL test hedefi değişmiş.');
+  validateSqlTarget((await this.mikro.writePolicy(role)).target,c);
   const p=spawnSync('pwsh.exe',['-NoProfile','-NonInteractive','-File','scripts/mikro-secrets.ps1','-Mode','Unprotect'],{input:c.cipher,encoding:'utf8',windowsHide:true,timeout:10000});
   if(p.status!==0)fail('SQL gizli bilgisi açılamadı.');
   const pool=await new sql.ConnectionPool({server:c.server,user:c.user,password:p.stdout.trimEnd(),database:c.database,options:{encrypt:true,trustServerCertificate:true},connectionTimeout:12000,requestTimeout:30000}).connect();
@@ -331,7 +332,7 @@ export class RequestJobSqlService {
  private fresh(row:any,prefix:string,user:number){const x={...row};for(const k of Object.keys(x)){const suffix=k.slice(prefix.length).toLowerCase();if(['guid'].includes(suffix))x[k]=randomUUID();else if(['create_user','lastup_user'].includes(suffix))x[k]=user;else if(['create_date','lastup_date'].includes(suffix))x[k]=this.sqlNow??fail('SQL sunucu zamanı okunmadı.');else if(['iptal','hidden','kilitli','degisti'].includes(suffix))x[k]=false;else if(['dbcno','specrecno','checksum','externalprogramtype'].includes(suffix))x[k]=0;else if(suffix==='hash')x[k]=typeof row[k]==='string'?'0':0;else if(['special1','special2','special3','mikrospecial1','mikrospecial2','mikrospecial3'].includes(suffix))x[k]='';else if(suffix==='externalprogramid')x[k]=('MCi:request:'+this.profile.request);else if(suffix==='menuno')x[k]='';}return x;}
  private async insert(db:any,table:string,row:any){if(!tables.includes(table))throw Error('Geçersiz tablo.');const cols=await this.query(db,'SELECT name,is_computed,is_identity FROM sys.columns WHERE object_id=OBJECT_ID(@table)',{table:'dbo.'+table});if(cols.some((c:any)=>c.is_computed||c.is_identity)||cols.length!==Object.keys(row).length||cols.some((c:any)=>!(c.name in row)))throw Error('Tablo şeması değişmiş.');const request=new sql.Request(db);const keys=Object.keys(row);keys.forEach((k,n)=>request.input('v'+n,row[k]));await request.query(`INSERT INTO dbo.[${table}] (${keys.map(k=>'['+k.replaceAll(']',']]')+']').join(',')}) VALUES (${keys.map((_,n)=>'@v'+n).join(',')})`);}
  private async verify(db:any,t:any,existing?:any[]){const jobs=existing??await this.query(db,'SELECT * FROM dbo.ISEMIRLERI WHERE is_Baglanti_uid=@id AND is_BaglantiTipi=2 AND is_iptal=0',{id:this.profile.request});const j=jobs[0];if(jobs.length!==1||j.is_Kod!==this.profile.job||j.is_ExternalProgramId!==('MCi:request:'+this.profile.request)||j.is_EmriDurumu!==0)throw new ConflictException('Talebe bağlı başka iş emri var veya durum değişmiş; yeni kayıt açılmadı.');const m=await this.query(db,'SELECT * FROM dbo.URETIM_MALZEME_PLANLAMA WHERE upl_isemri=@job',{job:this.profile.job});const p=await this.query(db,'SELECT * FROM dbo.URETIM_ROTA_PLANLARI WHERE RtP_IsEmriKodu=@job',{job:this.profile.job});const e=await this.query(db,'SELECT * FROM dbo.SIPARIS_ESLEME WHERE se_Talep_uid=@id AND se_iptal=0',{id:this.profile.request});const out=m.find((r:any)=>r.upl_uretim_tuket===1);if(m.length<2||!out||out.upl_kodu!==this.profile.product||out.upl_miktar!==t.utl_miktari||out.upl_depno!==t.utl_depo_no||m.filter((r:any)=>r.upl_uretim_tuket===1).length!==1||m.some((r:any)=>r.upl_miktar<=0)||!p.length||p.some((r:any)=>r.RtP_PlanlananMiktar!==t.utl_miktari||r.RtP_TamamlananMiktar!==0)||e.length!==1||e[0].se_Temin_uid!==out.upl_Guid||e[0].se_eslesen_miktar!==t.utl_miktari||t.utl_planlanan_miktar!==t.utl_miktari)throw new ConflictException('İş emri/malzeme/rota/talep eşlemesi doğrulanamadı.');return {job:this.profile.job,quantity:t.utl_miktari,status:0,message:'Planlanan iş emri oluşturuldu: '+this.profile.job};}
- private async runConfirm(id:string,role:string,dryRun=false){
+ private async runConfirm(id:string,role:string,dryRun=false){await this.mikro.requireWrites(role,'WorkOrderCreate');
   if(!/^[\da-f-]{36}$/i.test(id))fail('Geçersiz onay.');
   const ticket=JSON.parse(await readFile('.local/mikro-sql/approvals/'+id+'.json','utf8'));
   const pool=await this.pool(role),tx=new sql.Transaction(pool);let open=false;

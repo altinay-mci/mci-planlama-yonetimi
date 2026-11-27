@@ -25,19 +25,20 @@ try{
   calls.push({method,payload});
   if(method==='UretimIsEmriOlusturV2')jobs=[{job:'J1',code:'P',quantity:payload.satirlar[0].uretilecek_miktar,completed:0,status:1}];
   if(method==='OperasyonTamamlamaFisKaydetV2'){const quantity=payload.evraklar[0].satirlar[0].OpT_TamamlananMiktar;slips=[{quantity}];if(!fail)jobs[0].completed+=quantity;}
-  if(method==='KayitKaydetV2')header={...header,...payload.Kayit[0]};
+  if(method==='KayitKaydetV2'){if(fail)throw Error('Kapatma sonucu doğrulanamadı');header={...header,...payload.Kayit[0]};}
   return {};
  }};
  const mikro={status:async role=>{if(role!=='planlama')throw Error('Forbidden');return {settings:{revision:1}}},transferSession:async(role,rev,fn)=>{await mikro.status(role);return fn(client)}};
+ mikro.requireWrites=async(role,...operations)=>{await mikro.status(role);assert.deepEqual(operations,['WorkOrderUpdate']);};
  const planning={refresh:async()=>{},calculate:async()=>({policy:{revision:1},rows:[{code:'P',stage:'finished',issues:[],net:20,minimum:10,suggested:20}],orders:[]})};
  const service=new PlanningJobsService(mikro,planning);service.file=path.join(folder,'tickets.json');
  await assert.rejects(service.preview('P',25,{},'planlama'),/Doğrudan/);assert.equal(calls.length,0);
  jobs=[{job:'J1',code:'P',quantity:25,completed:0,status:1}];
  jobs[0].completed=10;
- const close=await service.closePreview('J1',15,'planlama');assert.equal(close.completion.delta,5);await service.confirm(close.id,'planlama');assert.equal(jobs[0].completed,15);assert.equal(header.is_EmriDurumu,2);assert.equal(calls.filter(c=>c.method==='OperasyonTamamlamaFisKaydetV2').length,1);
- await service.confirm(close.id,'planlama');assert.equal(calls.length,2);
+ const close=await service.closePreview('J1',10,'planlama');assert.equal(close.completion.delta,0);await service.confirm(close.id,'planlama');assert.equal(jobs[0].completed,10);assert.equal(header.is_EmriDurumu,2);assert.equal(calls.filter(c=>c.method==='OperasyonTamamlamaFisKaydetV2').length,0);
+ await service.confirm(close.id,'planlama');assert.equal(calls.length,1);
  header.is_EmriDurumu=1;fail=true;
- const failure=await service.closePreview('J1',20,'planlama');await assert.rejects(service.confirm(failure.id,'planlama'),/doğrulanamadı/);assert.equal(header.is_EmriDurumu,1);await assert.rejects(service.confirm(failure.id,'planlama'),/kullanılmış/);
+ const failure=await service.closePreview('J1',10,'planlama');await assert.rejects(service.confirm(failure.id,'planlama'),/doğrulanamadı/);assert.equal(header.is_EmriDurumu,1);await assert.rejects(service.confirm(failure.id,'planlama'),/kullanılmış/);
  await assert.rejects(service.preview('P',1,{},'arge'),/Forbidden/);
- console.log('PASS: onaysız yazma yok, miktar, tekil onay, kaynak değişikliği, fark üretim bildirimi, doğrulanmayan üretimde kapatmama, yetki.');
+ console.log('PASS: tamamlanmış üretimde yalnız kapatma, tekil onay, belirsiz sonuçta yeniden göndermeme ve rol/işlem yetkisi. Operasyon ve stok aktarımı test-operation-posting.mjs içinde ayrıca test edilir.');
 }finally{await rm(folder,{recursive:true,force:true})}

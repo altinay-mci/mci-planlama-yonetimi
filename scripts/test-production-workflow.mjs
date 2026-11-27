@@ -3,9 +3,11 @@ import {ProductionWorkflowService} from '../apps/api/dist/production-workflow.se
 let selectedMaterials,store=new Map(),calls=[],state=0,failJob=false,failActivation=false,holdConfirm;
 const req={id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',series:'MCI',number:99,quantity:25,note:'Korunan not'};
 const mikro={status:async role=>{if(role!=='planlama')throw Error('Forbidden')}};
+mikro.requireWrites=async(role,...operations)=>{await mikro.status(role);assert.deepEqual(operations,['ProductionRequest','WorkOrderCreate','WorkOrderActivate']);};
 const requests={recover:async()=>null,preview:async input=>{calls.push('preview');return {id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',input}},renew:async id=>{calls.push('renew');return {id}},confirm:async()=>{calls.push('request');if(holdConfirm)await holdConfirm;state=1;return req},context:async()=>({requests:[{...req,job:state>=2?'MCI99 0001':null,status:state===3?1:0}]})};
 const jobs={validateMaterials:async(code,role,selections,revision)=>{if(selections){assert.equal(revision,"a".repeat(64));selectedMaterials=selections}},preview:async(id,role,note,selections)=>{if(selectedMaterials)assert.deepEqual(selections,selectedMaterials);calls.push('job-preview');if(failJob)throw Error('Rota eksik');return state>=2?{existing:true,job:'MCI99 0001'}:{id:'job-ticket'}},confirm:async()=>{calls.push('job');state=2;return {job:'MCI99 0001'}},activatePreview:async(id,role,note)=>{calls.push(['activate-preview',note]);if(failActivation)throw Error('Stok değişti');return {id:'activation-ticket'}},activateConfirm:async()=>{calls.push('active');state=3;return {job:'MCI99 0001',message:'Aktif'}}};
 const service=new ProductionWorkflowService(requests,jobs,mikro);
+jobs.checkTransferConnection=async role=>mikro.status(role);
 service.save=async w=>store.set(w.id,structuredClone(w));service.read=async id=>structuredClone(store.get(id));service.latest=async(code,role)=>{await mikro.status(role);const w=[...store.values()].find(w=>w.code===code&&!['ready','done'].includes(w.status));return w?service.status(w.id,role):null};
 const input={code:'P',quantity:25,date:'2026-11-12',due:'2026-11-13',planningNote:'Özel ölçü kontrolü',quantities:{}};
 const settle=async id=>{for(let i=0;i<100;i++){const w=await service.status(id,'planlama');if(w.status!=='running')return w;await new Promise(r=>setTimeout(r,1))}throw Error('timeout')};

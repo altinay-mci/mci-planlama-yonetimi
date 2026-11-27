@@ -2,7 +2,7 @@
 const key=(v:unknown)=>String(v??'').replace(/[{}]/g,'').toLowerCase();
 const positive=(v:unknown)=>Math.max(0,Number(v)||0);
 const validDate=(v:unknown)=>/^20\d\d-\d\d-\d\d$/.test(String(v))?String(v):null;
-export function orderTracking(snapshot:any,series:string,sequence:number,customer:string,scope:{firm:number;branch:number;kind:number}){
+export function orderTracking(snapshot:any,series:string,sequence:number,customer:string,scope:{firm:number;branch:number;kind:number;year?:number;finishedOnly?:boolean}){
  const rows=new Map<string,any>((snapshot.rows??[]).map((r:any)=>[r.code,r]));
  const items=new Map<string,any>((snapshot.items??[]).map((i:any)=>[i.code,i]));
  const stage=(code:string)=>items.get(code)?.stage??rows.get(code)?.stage??'finished';
@@ -21,9 +21,11 @@ export function orderTracking(snapshot:any,series:string,sequence:number,custome
    if(quantity>0){links.set(key(order.id)+'\0'+capacityKey,quantity);capacities.set(capacityKey,(capacities.get(capacityKey)??0)-quantity);needed-=quantity;}
   }
  }
- const orders=(snapshot.orders??[]).filter((o:any)=>o.series===series&&o.sequence===sequence&&o.customerCode===customer&&o.firm===scope.firm&&o.branch===scope.branch&&o.kind===scope.kind);
+ const orders=(snapshot.orders??[]).filter((o:any)=>(!scope.finishedOnly||o.stockKind===4||(o.stockKind===undefined&&items.get(o.code)?.stage==='finished'))&&o.series===series&&o.sequence===sequence&&o.customerCode===customer&&o.firm===scope.firm&&o.branch===scope.branch&&o.kind===scope.kind&&(!scope.year||Number(String(o.date).slice(0,4))===scope.year));
  const lines=orders.map((o:any)=>{
   const row=rows.get(o.code),a=row?.allocations.find((v:any)=>key(v.orderId)===key(o.id)&&v.parent===o.number);
+  const item=items.get(o.code),available=item?.physicalStock??item?.stock;
+  const currentStock=Number.isFinite(available)&&/^(ADET|AD|PCS)$/i.test(item?.unit?.trim()??'')?available:null;
   const stock=o.issue||!a?null:Math.min(positive(o.remaining),positive(a?.stock));
   const relatedCodes=new Set([o.code,...[...rows.values()].filter(r=>r.grossAllocations?.some((g:any)=>key(g.orderId)===key(o.id))).map(r=>r.code)]);
   // Follow the recipe even when stock covers demand and no lower-stage allocation was generated.
@@ -58,7 +60,7 @@ export function orderTracking(snapshot:any,series:string,sequence:number,custome
    if(positive(a?.uncoated)>0)reasons.push('Kaplamasız malzeme mevcut; bitmiş ürün stoğu değildir.');
    reasons.push(...(row?.issues??[]));
   }
-  return {id:o.id,line:o.line,code:o.code,shortName:row?.shortCode??o.shortName??'',name:row?.name??o.name??'',quantity:o.quantity,delivered:o.delivered,remaining:o.remaining,due:validDate(o.due),stock,semiStock,production,productProduction,semiProduction,outsourced,departureCount,uncovered,reasons:[...new Set(reasons)],jobs};
+  return {id:o.id,line:o.line,code:o.code,shortName:row?.shortCode??o.shortName??'',name:row?.name??o.name??'',quantity:o.quantity,delivered:o.delivered,remaining:o.remaining,due:validDate(o.due),stock,currentStock,semiStock,production,productProduction,semiProduction,outsourced,departureCount,uncovered,reasons:[...new Set(reasons)],jobs};
  }).sort((a:any,b:any)=>a.line-b.line);
  return {loaded:true,readAt:snapshot.readAt,lines,summary:{total:lines.length,ready:lines.filter((l:any)=>l.stock!==null&&l.stock>=l.remaining).length,production:lines.filter((l:any)=>l.semiProduction>0).length,outsourced:lines.filter((l:any)=>l.departureCount>0).length,unlinked:lines.filter((l:any)=>l.uncovered===null||l.uncovered>0).length}};
 }

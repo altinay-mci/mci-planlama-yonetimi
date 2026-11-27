@@ -50,3 +50,13 @@ test('test transfer flag opens workflow only for planning and management',()=>{
   assert.equal(request('satis','/api/planning/requests/workflow-start','POST','planlama',{}).res.code,403);
  }finally{delete process.env.MCI_PLANNING_TEST_TRANSFER;}
 });
+
+test('recovery admits only planning and management POST routes, without opening other writes',()=>{
+ for(const path of ['/api/planning/jobs/recovery-preview','/api/planning/jobs/recovery-confirm']){
+  for(const dept of ['yonetim','planlama'])assert.equal(request(dept,path,'POST','planlama',{}).next,true);
+  assert.equal(request('satis',path,'POST','planlama',{}).res.code,403);
+  assert.equal(request('planlama',path,'PUT','planlama',{}).res.code,403);
+  assert.equal(request('planlama',path,'POST','arge',{}).res.code,403);
+ }
+ assert.equal(request('planlama','/api/planning/jobs/confirm','POST','planlama',{}).res.code,403);
+});

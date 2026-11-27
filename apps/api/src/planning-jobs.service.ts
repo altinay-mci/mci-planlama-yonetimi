@@ -1,3 +1,5 @@
+import {recoveryPreview,recoveryConfirm} from './operation-recovery.js';
+import {postOperation,pendingOperations,assertNoPendingOperation} from './operation-posting.js';
 import {workOrderPdf,defaultForm,type FormKind} from './work-order-pdf.js';
 import {BadRequestException,ConflictException,Injectable} from '@nestjs/common';
 import {mkdir,readFile,writeFile,rename} from 'node:fs/promises';
@@ -39,6 +41,7 @@ export class PlanningJobsService{
   return {code:product.code,previous:done,delta,routeId:route.RtP_Guid,phase:route.RtP_OperasyonSafhaNo,operation:route.RtP_OperasyonKodu,center:route.RtP_PlanlananIsMerkezi};
  }
  async closePreview(job:string,quantity:number|undefined,role:string){await this.mikro.status(role);return this.exclusive(async()=>{
+  await assertNoPendingOperation(job);
   const source=await this.mikro.transferSession(role,undefined,async c=>{const data=await this.closeSource(c,job);const actual=quantity??Number(data.products[0]?.completed);return {revision:c.revision,data,quantity:actual,completion:await this.completion(c,data,actual)}});
   const ticket:Ticket={id:randomUUID(),kind:'close',job,quantity:source.quantity,revision:source.revision,expires:Date.now()+600000,status:'pending',fingerprint:hash({revision:source.revision,data:source.data,completion:source.completion}),completion:source.completion,warnings:[`Mikro'da kayıtlı üretim: ${source.completion.previous}; yeni bildirilecek: ${source.completion.delta}.`,...(source.quantity<Number(source.data.products[0].quantity)?['Planlanan miktarın altında kapatılacak.']:[])]};
   const ts=await this.tickets();
@@ -51,10 +54,12 @@ export class PlanningJobsService{
  })}
  async confirm(id:string,role:string){await this.mikro.status(role);return this.exclusive(async()=>{const tickets=await this.tickets(),t=tickets.find(t=>t.id===id);if(!t)throw new BadRequestException('Onay bulunamadı.');this.rejectLegacy(t.kind);if(t.status==='done')return t.result;if(t.status!=='pending'||Date.now()>t.expires)throw new ConflictException('Onay kullanılmış veya süresi dolmuş. Yeniden inceleyin.');let plan:any;if(t.kind==='open')plan=await this.calculated(t.code!,t.quantity,t.quantities??{},role);
   return this.mikro.transferSession(role,t.revision,async c=>{
+   if(t.job)await assertNoPendingOperation(t.job);
    const source=t.kind==='open'?await this.definitions(c,t.code!):await this.closeSource(c,t.job!);
    const completion=t.kind==='close'?await this.completion(c,source,t.quantity):null;
    if(hash(t.kind==='open'?[plan.fingerprint,source]:{revision:c.revision,data:source,completion})!==t.fingerprint)throw new ConflictException('Kaynak veya ihtiyaçlar değişti. Yeniden önizleyin.');
    const before=t.kind==='open'?await c.read('SELECT is_Kod job FROM dbo.ISEMIRLERI'):[];
+   await this.mikro.requireWrites(role,'WorkOrderUpdate',...((completion?.delta??0)>0?['OperationReport' as const]:[]));
    t.status='sending';await this.save(tickets);
    try{
     if(t.kind==='open'){
@@ -65,7 +70,7 @@ export class PlanningJobsService{
     }else{
      const record=(source as any).record;
      if(completion!.delta>0){
-      await c.call('OperasyonTamamlamaFisKaydetV2',{evraklar:[{satirlar:[{OpT_EvrakNoSeri:'MCI',OpT_IsEmriKodu:t.job,OpT_UrunKodu:completion!.code,OpT_RotaPlan_uid:completion!.routeId,OpT_OperasyonSafhaNo:completion!.phase,OpT_OperasyonKodu:completion!.operation,OpT_ismerkezi:completion!.center,OpT_TamamlananMiktar:completion!.delta,Opt_aciklama:'MCi '+t.id}]}]});
+      await postOperation(c,{id:t.id,job:t.job!,routeId:completion!.routeId,quantity:completion!.delta});
       const slips=await c.read(`SELECT OpT_TamamlananMiktar quantity FROM dbo.URETIM_OPERASYON_HAREKETLERI WHERE OpT_iptal=0 AND OpT_IsEmriKodu=${sql(t.job!)} AND OpT_UrunKodu=${sql(completion!.code)} AND Opt_aciklama=${sql('MCi '+t.id)}`);
       const output=(await this.rows(c)).find(j=>j.job===t.job&&j.code===completion!.code);
       if(slips.length!==1||Number(slips[0].quantity)!==completion!.delta||Number(output?.completed)!==t.quantity)throw new ConflictException('Üretim fişi/stok girişi doğrulanamadı; iş emri kapatılmadı. Tekrar bildirmeden Mikro kayıtlarını kontrol edin.');
@@ -81,6 +86,9 @@ export class PlanningJobsService{
   });
 
  })}
+ async recoveries(job:string,role:string){await this.mikro.status(role);return (await pendingOperations(job)).map(t=>({id:t.input.id,job:t.input.job,quantity:t.input.quantity,state:t.state}));}
+ async recoveryPreview(id:string,role:string){await this.mikro.requireWrites(role,'OperationReport');return this.mikro.transferSession(role,undefined,c=>recoveryPreview(c,id));}
+ async recoveryConfirm(id:string,fingerprint:string,role:string){await this.mikro.requireWrites(role,'OperationReport');return this.exclusive(async()=>{const result=await this.mikro.transferSession(role,undefined,c=>recoveryConfirm(c,id,fingerprint),id);const ts=await this.tickets();const old=ts.find(t=>t.id===id&&['sending','uncertain'].includes(t.status));if(old){old.status='reconciled';old.result={message:'Üretim bildirimi uzlaştırıldı. Kapatmayı yeniden önizleyin.'};await this.save(ts);}return {...result,message:'Bildirim uzlaştırıldı. İş emrini kapatmak için güncel kapatma kontrolünü çalıştırın.'};});}
  async pdf(job:string,kind:FormKind|undefined,role:string){const data=await this.form(job,role);const selected=kind??defaultForm(data);const buffer=await workOrderPdf(data,selected);return {filename:'MCi-'+job.replace(/[^a-z0-9-]/gi,'_')+'-'+selected+'.pdf',base64:buffer.toString('base64')};}
  async form(job:string,role:string){return this.mikro.transferSession(role,undefined,async c=>{const jobs=(await this.rows(c)).filter(j=>j.job===job);if(!jobs.length)throw new BadRequestException('İş emri bulunamadı.');const materials=await c.read(`SELECT u.upl_Guid id,u.upl_kodu code,s.sto_isim name,s.sto_cins stockKind,s.sto_kisa_ismi orderCode,s.sto_birim1_ad unit,u.upl_miktar quantity,u.upl_uretim_tuket kind FROM dbo.URETIM_MALZEME_PLANLAMA u LEFT JOIN dbo.STOKLAR s ON s.sto_kod=u.upl_kodu WHERE u.upl_iptal=0 AND u.upl_isemri=${sql(job)} ORDER BY u.upl_uretim_tuket DESC,u.upl_kodu`);const operations=await c.read(`SELECT r.RtP_UrunKodu code,r.RtP_OperasyonSafhaNo phase,r.RtP_OperasyonKodu operation,o.Op_Aciklama operationName,r.RtP_PlanlananIsMerkezi center,m.IsM_Aciklama centerName,m.IsM_MakinaKodu machine,CASE WHEN d.Opd_ismerkezi_tipi=1 THEN d.Opd_IsmerkeziorGrupKod ELSE NULL END workCenterGroup,g.imgr_isim workCenterGroupName,r.RtP_PlanlananMiktar quantity,r.RtP_PlanlananSetupSuresi setup,r.RtP_PlanlananSure duration FROM dbo.URETIM_ROTA_PLANLARI r LEFT JOIN dbo.URETIM_OPERASYONLARI o ON o.Op_Kodu=r.RtP_OperasyonKodu AND o.Op_iptal=0 LEFT JOIN dbo.IS_MERKEZLERI m ON m.IsM_Kodu=r.RtP_PlanlananIsMerkezi AND m.IsM_iptal=0 LEFT JOIN dbo.URETIM_OPERASYON_DETAYLARI d ON d.Opd_OpKodu=r.RtP_OperasyonKodu AND d.Opd_SatirNo=r.RtP_OperasyonDetayPtr AND d.Opd_iptal=0 LEFT JOIN dbo.ISMERKEZI_GRUPLARI g ON g.imgr_kod=d.Opd_IsmerkeziorGrupKod AND d.Opd_ismerkezi_tipi=1 AND g.imgr_iptal=0 WHERE r.RtP_iptal=0 AND r.RtP_IsEmriKodu=${sql(job)} ORDER BY RtP_UrunKodu,RtP_OperasyonSafhaNo,RtP_SatirNo`);const header=(await c.read(`SELECT * FROM dbo.ISEMIRLERI WHERE is_iptal=0 AND is_Kod=${sql(job)}`))[0];const orders=await c.read(`SELECT DISTINCT s.sip_evrakno_seri series,s.sip_evrakno_sira number,s.sip_satirno line,s.sip_stok_kod orderProductCode,s.sip_tarih date,s.sip_miktar quantity,s.sip_musteri_kod customerCode,c.cari_unvan1 customer,${Array.from({length:10},(_,n)=>'e.egk_evracik'+(n+1)).join(',')} FROM dbo.SIPARIS_ESLEME x JOIN dbo.URETIM_MALZEME_PLANLAMA u ON u.upl_Guid=x.se_Temin_uid AND u.upl_iptal=0 JOIN dbo.SIPARISLER s ON s.sip_Guid=x.se_Talep_uid AND s.sip_iptal=0 LEFT JOIN dbo.CARI_HESAPLAR c ON c.cari_kod=s.sip_musteri_kod AND c.cari_iptal=0 LEFT JOIN dbo.EVRAK_ACIKLAMALARI e ON e.egk_dosyano=21 AND e.egk_iptal=0 AND e.egk_evr_ustkod=N'' AND e.egk_hareket_tip=s.sip_tip AND e.egk_evr_tip=s.sip_cins AND e.egk_evr_seri=s.sip_evrakno_seri AND e.egk_evr_sira=s.sip_evrakno_sira WHERE x.se_iptal=0 AND u.upl_isemri=${sql(job)}`);const notes=[...new Set(orders.map(o=>Array.from({length:10},(_,n)=>String(o['egk_evracik'+(n+1)]??'').trim()).filter(Boolean).join('\n')).filter(Boolean))].join('\n');return {job,firm:'SBACNC_TEST',readAt:new Date().toISOString(),jobs,materials,operations,header,orders,notes}})}
 }

@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import {TrackingOrdersCache,readTrackingOrders} from '../apps/api/dist/tracking-orders.js';
 import {PlanningService} from '../apps/api/dist/planning.service.js';
 
-const raw={sip_Guid:'A',sip_evrakno_seri:'B2B',sip_evrakno_sira:18,sip_satirno:0,sip_musteri_kod:'C',sip_stok_kod:'P',sip_tarih:'2026-11-24',sip_teslim_tarih:'2026-12-01',sip_miktar:10,sip_teslim_miktar:2,sip_birim_pntr:1,sip_cins:'0',sip_firmano:0,sip_subeno:0,sto_isim:'Product',sto_kisa_ismi:'123'};
+const raw={sip_Guid:'A',sip_evrakno_seri:'B2B',sip_evrakno_sira:18,sip_satirno:0,sip_musteri_kod:'C',sip_stok_kod:'P',sip_tarih:'2026-11-24',sip_teslim_tarih:'2026-12-01',sip_miktar:10,sip_teslim_miktar:2,sip_birim_pntr:1,sip_cins:'0',sip_firmano:0,sip_subeno:0,sto_isim:'Product',sto_kisa_ismi:'123',sto_cins:4,sto_iptal:false};
 test('fast reads preserve quantities, scope and unit validation',async()=>{
  const sqls=[];const orders=await readTrackingOrders({read:async sql=>{sqls.push(sql);return sql.includes('COUNT_BIG')?[{n:1}]:[{...raw,sip_birim_pntr:2}];}});
  assert.equal(orders[0].remaining,8);assert.equal(orders[0].kind,0);assert.equal(orders[0].customerCode,'C');assert.ok(orders[0].issue);
  assert.ok(sqls.every(sql=>sql.startsWith('SELECT ')));
- assert.ok(sqls.every(sql=>sql.includes('p.sto_cins IN (3,4)')));
+ assert.ok(sqls.every(sql=>sql.includes('LEFT JOIN dbo.STOKLAR')));
  await assert.rejects(readTrackingOrders({read:async sql=>sql.includes('COUNT_BIG')?[{n:2}]:[raw]}),/okuma sırasında/);
 });
 test('concurrent reads share one load, cache hits avoid SQL and revisions invalidate',async()=>{
@@ -39,4 +39,9 @@ test('new, edited and removed order lines are reflected without waiting for a fu
  data=await service.tracking('B2B',18,'C','satis',scope);assert.equal(data.lines[0].remaining,20);
  source=[];service.trackingOrders=new TrackingOrdersCache();
  data=await service.tracking('B2B',18,'C','satis',scope);assert.equal(data.lines.length,0);
+});
+
+test('non-mamul stock cards are excluded from order tracking',async()=>{
+ const rows=await readTrackingOrders({read:async sql=>sql.includes('COUNT_BIG')?[{n:2}]:[{...raw,sip_Guid:'trade',sto_cins:0},{...raw,sip_Guid:'service',sto_cins:null}]});
+ assert.equal(rows.length,0);
 });

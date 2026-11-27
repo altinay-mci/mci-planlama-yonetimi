@@ -1,0 +1,37 @@
+.operation-recovery {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 14px;
+  border: 1px solid var(--line, #dce4ec);
+  border-radius: 10px;
+  background: #f5f8fb;
+  overflow-wrap: anywhere;
+}
+.operation-recovery .button {
+  align-self: flex-start;
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.operation-recovery-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+.operation-recovery-result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+.operation-recovery [role="alert"] { color: #a12626; }
