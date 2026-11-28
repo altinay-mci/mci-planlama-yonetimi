@@ -9,7 +9,7 @@ export function productionRequestNeed(plan:any,code:string,indexes?:{rows:Map<st
 }
 export function productionRequestEligibility(need:any):{allowed:boolean;manualAllowed:boolean;reason:string;net:number;suggested:number}{
  const net=Number(need?.net);
- const valid=!!need&&['finished','semi','blank'].includes(need.stage)&&Array.isArray(need.issues)&&need.issues.length===0&&Number.isFinite(net);
+ const valid=!!need&&need.procurementType!=='purchased'&&['finished','semi','blank'].includes(need.stage)&&Array.isArray(need.issues)&&need.issues.length===0&&Number.isFinite(net);
  const allowed=valid&&net>1e-7,manualAllowed=valid&&net<=1e-7;
- return {allowed,manualAllowed,reason:allowed?'':'Geçerli üretim ihtiyacı bulunamadı.',net:Number.isFinite(net)?Math.max(0,net):0,suggested:allowed?Math.ceil(Math.max(net,Number(need.minimum)||0)):0};
+ return {allowed,manualAllowed,reason:need?.procurementType==='purchased'?'Hazır alınan / ithal üründe iş emri açılamaz; satın alma ihtiyacını değerlendirin.':allowed?'':'Geçerli üretim ihtiyacı bulunamadı.',net:Number.isFinite(net)?Math.max(0,net):0,suggested:allowed?Math.ceil(Math.max(net,Number(need.minimum)||0)):0};
 }

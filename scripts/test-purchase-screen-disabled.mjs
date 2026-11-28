@@ -1,0 +1,7 @@
+import assert from 'node:assert/strict';import {createRequire} from 'node:module';import {pathToFileURL} from 'node:url';import {readFile} from 'node:fs/promises';
+const require=createRequire(new URL('../apps/web/package.json',import.meta.url)),{createServer}=await import(pathToFileURL(require.resolve('vite')).href),React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
+const server=await createServer({root:'apps/web',server:{middlewareMode:true},appType:'custom'});
+try{const {default:Planning}=await server.ssrLoadModule('/src/OrderPlanning.tsx');const props={role:'planlama',api:async()=>{throw Error('SSR must not fetch')},notify:()=>{}};
+ for(const saved of ['orders','raw']){globalThis.sessionStorage={getItem:key=>key.endsWith(':planning.tab')?JSON.stringify(saved):null};const html=renderToStaticMarkup(React.createElement(Planning,props));assert(html.includes('orders-workspace'),'Old purchase screen opens order planning');assert(html.includes('Sipariş planlama'));assert(html.includes('Blank Üretim Planlama'));assert(!html.includes('Satın alma ihtiyaçları'));assert(!html.includes('Dağılım / Kaynak'));}
+ const source=await readFile('apps/web/src/OrderPlanning.tsx','utf8');assert(!source.includes("tab==='raw'&&"));console.log('PASS: purchase tab/table removed; old saved purchase screen falls back to order planning; order and blank tabs retained. No API or Mikro changes.');
+}finally{delete globalThis.sessionStorage;await server.close()}

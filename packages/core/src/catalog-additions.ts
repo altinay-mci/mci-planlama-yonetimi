@@ -1,6 +1,10 @@
 import type {CodeOption,ProductKind,SchemeConfig} from './index.js';
 export function catalogTapNames(config:SchemeConfig,kind:ProductKind,features:Record<string,string>){
  if(kind!=='standard')return null;
+ const prefix=config.components.find(c=>c.key==='mainGroup')?.fixed;
+ if(prefix==='182')return {tr:'El Kılavuzu Seti',en:'Hand Tap Set'};
+ if(prefix==='183')return {tr:'Helicoil Makine Kılavuzu',en:'Helicoil Machine Taps'};
+ if(prefix==='184')return {tr:'Uzun Sap Makine Kılavuzu',en:'Long Shank Machine Taps'};
  const series=config.components.find(c=>c.key==='series');
  const option=series?.options?.find(o=>(o.id??o.code)===features.series);
  return option?.tapTypeTr&&option.tapTypeEn?{tr:option.tapTypeTr,en:option.tapTypeEn}:null;

@@ -1,6 +1,5 @@
 import {createAuth} from './auth.js';
 import {ProductionReferenceSync} from './production-reference-sync.js';
-import {SalesViewPreferencesController} from './sales-view-preferences.controller.js';
 import {ViewPreferencesController} from './view-preferences.controller.js';
 import {OfflineService} from './offline.service.js';
 import {OfflineController} from './offline.controller.js';
@@ -51,7 +50,7 @@ class Errors implements ExceptionFilter {
     response.status(500).json({ message: 'İşlem tamamlanamadı. Sunucu bağlantısını kontrol edip tekrar deneyin.' });
   }
 }
-@Module({ imports: [TypeOrmModule.forRoot({ ...databaseOptions, retryAttempts: 1 })], controllers: [SalesViewPreferencesController,ViewPreferencesController,OfflineController,PlanningActionsController,AppController,ProductionController,ExcelImportController,MikroApiController,MikroImportController,MikroTransferController,PlanningController], providers: [ProductionReferenceSync,OfflineService,ProductionWorkflowService,ReceiptSqlService,WorkOrderEditsService,WorkOrderMonitorService,PlanningActionsService,ProductService,ProductionService,ExcelImportService,SpecialProductionService,MikroApiService,MikroTransferService,PlanningService,PlanningProgressService,PlanningJobsService,ProductionRequestsService,RequestJobSqlService] })
+@Module({ imports: [TypeOrmModule.forRoot({ ...databaseOptions, retryAttempts: 1 })], controllers: [ViewPreferencesController,OfflineController,PlanningActionsController,AppController,ProductionController,ExcelImportController,MikroApiController,MikroImportController,MikroTransferController,PlanningController], providers: [ProductionReferenceSync,OfflineService,ProductionWorkflowService,ReceiptSqlService,WorkOrderEditsService,WorkOrderMonitorService,PlanningActionsService,ProductService,ProductionService,ExcelImportService,SpecialProductionService,MikroApiService,MikroTransferService,PlanningService,PlanningProgressService,PlanningJobsService,ProductionRequestsService,RequestJobSqlService] })
 class AppModule {}
 async function bootstrap() {
   const host = process.env.API_HOST ?? '127.0.0.1';

@@ -26,17 +26,20 @@ try{
  assert.deepEqual(controlReasons({...missingRecipe,item:{issues:[]},row:{issues:[]},state:'covered'}),[]);
  const {orderPlanCodes}=await server.ssrLoadModule('/src/order-status.ts');
  const source=normalizePlanningSnapshot(JSON.parse(await fs.readFile('.local/planning/last-read.json','utf8')));
+ const {groupPlanningOrders}=await server.ssrLoadModule('/src/order-groups.ts');
+ const openGroups=Object.fromEntries(groupPlanningOrders(source.orders,new Map()).map(g=>[g.key,true]));
+ globalThis.sessionStorage={getItem:key=>key.endsWith(':planning.orderGroups.open')?JSON.stringify(openGroups):null};
  const keys=['order','product','remaining','finished','semi','blank'];
  for(const o of source.orders){for(const stage of ['finished','semi','blank']){const entries=stageEntries(o,stage,source.items,source.rows,orderPlanCodes(source.rows,source.items,o));const compact=compactStage(entries);assert(Number.isFinite(compact.proposal));assert(Number.isFinite(compact.incoming));for(const e of entries){assert.equal(e.net,e.allocations.reduce((n,a)=>n+a.net,0));assert.equal(e.proposal,e.allocations.reduce((n,a)=>n+a.proposal,0))}}}
  for(const selected of [source.orders[0].id,source.orders.find(o=>source.items.find(i=>i.code===o.code)?.bom.length)?.id??'']){
  const html=renderToStaticMarkup(React.createElement(OrderWorkbench,{page:1,onPage:()=>{},api:async()=>{},items:source.items,rows:source.rows,orders:source.orders,readAt:source.readAt,selected,onSelect:()=>{},filters:Object.fromEntries(keys.map(k=>[k,k])),q:'',onSearch:()=>{},productionOnly:false,onProductionOnly:()=>{},amounts:{},onAmount:()=>{},busy:false,onCreate:()=>{},onIncoming:()=>{}}));
- assert(html.includes('workbench-table-scroll'));assert(!html.includes('Seçilen siparişin üretim detayı'));assert(!html.includes('wb-drawer-backdrop'));assert(html.includes('wb-stage-values'));assert(html.includes('Stok / Beklenen / Eksik'));assert.equal((html.match(/scope="col"/g)??[]).length,9);assert.equal((html.match(/aria-selected=/g)??[]).length,source.orders.length);assert(!html.includes('NaN'));assert(!html.includes('order-detail-overlay'));
+ assert(html.includes('workbench-table-scroll'));assert(!html.includes('Seçilen siparişin üretim detayı'));assert(!html.includes('wb-drawer-backdrop'));assert(html.includes('wb-stock-share'));assert(html.includes('Yarı mamul üretimi'));assert(html.includes('Planlama bekleyen'));assert.equal((html.match(/scope="col"/g)??[]).length,8*Object.keys(openGroups).length);assert.equal((html.match(/aria-selected=/g)??[]).length,source.orders.length);assert(!html.includes('NaN'));assert(!html.includes('order-detail-overlay'));
  }
  const order=source.orders.find(o=>source.items.find(i=>i.code===o.code)?.bom.length)??source.orders[0];
  const p={page:1,onPage:()=>{},api:async()=>{},items:source.items,rows:source.rows,orders:source.orders,readAt:source.readAt,selected:order.id,onSelect:()=>{},filters:Object.fromEntries(keys.map(k=>[k,k])),q:'',onSearch:()=>{},productionOnly:false,onProductionOnly:()=>{},amounts:{},onAmount:()=>{},busy:false,onCreate:()=>{},onIncoming:()=>{}};
  const details=Object.fromEntries(['finished','semi','blank'].map(stage=>[stage,stageEntries(order,stage,source.items,source.rows,orderPlanCodes(source.rows,source.items,order))]));
  const drawer=renderToStaticMarkup(React.createElement(OrderDetailDrawer,{onClose:()=>{}},React.createElement(OrderWorkbenchDetails,{p,selected:order,details})));
  assert(drawer.includes('role="dialog"'));assert(drawer.includes('aria-modal="true"'));assert(drawer.includes('Seçilen siparişin üretim detayı'));assert(drawer.includes('Sipariş ayrıntılarını kapat'));assert(drawer.includes('Sipariş notu'));assert(drawer.includes('Üretim adedi'));assert(drawer.includes('wb-stage-columns'));assert(!drawer.includes('NaN'));
- console.log('PASS: real order allocation unchanged; continuous readable rows, 9 columns and stock/expected/missing values; no permanent detail below table; detail content retains quantities, notes and production actions.');
+ console.log('PASS: real order allocation unchanged; grouped rows, eight reference columns and assigned/physical stock values; no permanent detail below table; detail content retains quantities, notes and production actions.');
 
-}finally{await server.close()}
+}finally{delete globalThis.sessionStorage;await server.close()}

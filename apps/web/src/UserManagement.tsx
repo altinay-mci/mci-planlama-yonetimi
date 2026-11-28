@@ -2,8 +2,8 @@ import {useEffect,useState,type FormEvent} from 'react';
 import {UserPlus,RefreshCw,ShieldCheck} from 'lucide-react';
 import {useAccess,type Department} from './access';
 import './user-management.css';
-const profiles:Record<Department,string>={planlama:'Planlama',satis:'Satış Operasyon',arge:'Ar-Ge',yonetim:'Yönetici'};
-const rights:Record<Department,string[]>={planlama:['Ürün ve kod yönetimi','Reçete, rota ve üretim tanımları','Sipariş planlama ve iş emri yönetimi','Satış operasyon ekranını izleme'],satis:['Sipariş, stok ve fason durumunu izleme','Üretim aşamalarını ve yüzdeleri izleme','Sipariş filtreleri ve kişisel görünüm','İş emri formunu görüntüleme ve yazdırma'],arge:['Ürün listesini ve eksik teknik bilgileri görüntüleme','Yalnız L1, L2, L3, P, DK, D2 ve SW ölçülerini kaydetme','Üretici kodunu kaydetme'],yonetim:['Kullanıcı oluşturma ve yetki profili atama','Hesabı aktifleştirme / pasifleştirme','Geçici şifre belirleme','Planlama ve Ar-Ge çalışma alanlarına erişim']};
+const profiles:Record<Department,string>={planlama:'Planlama',satis:'Satış Operasyon (kapatıldı)',arge:'Ar-Ge',yonetim:'Yönetici'};
+const rights:Record<Department,string[]>={planlama:['Ürün ve kod yönetimi','Reçete, rota ve üretim tanımları','Sipariş planlama ve iş emri yönetimi'],satis:['Satış çalışma alanı kapatıldı; iş verilerine erişim yok.'],arge:['Ürün listesini ve eksik teknik bilgileri görüntüleme','Yalnız L1, L2, L3, P, DK, D2 ve SW ölçülerini kaydetme','Üretici kodunu kaydetme'],yonetim:['Kullanıcı oluşturma ve yetki profili atama','Hesabı aktifleştirme / pasifleştirme','Geçici şifre belirleme','Planlama ve Ar-Ge çalışma alanlarına erişim']};
 type User={id:string;username:string;displayName:string;department:Department;active:boolean;version:number;mustChangePassword:boolean};
 const empty={username:'',displayName:'',department:'planlama' as Department,password:''};
 export default function UserManagement({api}:{api:(path:string,o?:RequestInit)=>Promise<any>}){

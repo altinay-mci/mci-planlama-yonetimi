@@ -41,12 +41,14 @@ export class ProductService {
   async saveScheme(config: SchemeConfig, role: Role, groupId?: string) {
     this.planner(role);
     try { validateConfig(config); } catch (e) { this.bad(e); }
+    if (config.sourceOnly) throw new BadRequestException('PDM kaynak tanımı yeni ürün oluşturmak için aktif edilemez.');
     return this.locked(async manager => {
       const old = groupId ? await manager.find(SchemeEntity, { where: { groupId } }) : [];
       if (groupId && !old.length) throw new NotFoundException('Algoritma grubu bulunamadı.');
-      const entity = manager.create(SchemeEntity, { id: randomUUID(), groupId: groupId ?? randomUUID(), version: Math.max(0, ...old.map(s => s.version)) + 1, name: config.name.trim(), active: false, configJson: JSON.stringify(config), createdAt: new Date() });
+      if (groupId) await manager.update(SchemeEntity, { groupId, active: true }, { active: false });
+      const entity = manager.create(SchemeEntity, { id: randomUUID(), groupId: groupId ?? randomUUID(), version: Math.max(0, ...old.map(s => s.version)) + 1, name: config.name.trim(), active: true, configJson: JSON.stringify(config), createdAt: new Date() });
       await manager.save(entity);
-      await this.log(manager, null, role, 'ALGORITHM_DRAFT', { schemeId: entity.id, version: entity.version });
+      await this.log(manager, null, role, 'ALGORITHM_ACTIVATED', { schemeId: entity.id, version: entity.version, saved: true });
       return schemeValue(entity);
     });
   }
@@ -80,7 +82,7 @@ export class ProductService {
       query.andWhere("(p.code LIKE :q ESCAPE '!' OR p.nameTr LIKE :q ESCAPE '!' OR p.nameEn LIKE :q ESCAPE '!' OR JSON_VALUE(p.dataJson,'$.articleCode') LIKE :q ESCAPE '!' OR JSON_VALUE(p.dataJson,'$.shortCode') LIKE :q ESCAPE '!' OR JSON_VALUE(p.dataJson,'$.orderCode') LIKE :q ESCAPE '!' OR JSON_VALUE(p.dataJson,'$.customerName') LIKE :q ESCAPE '!')", { q: `%${escaped}%` });
     }
     if(filters.incomplete==='true')query.andWhere('('+technicalFields.map(f=>"JSON_VALUE(p.dataJson,'$.technical."+f.key+"') IS NULL").join(' OR ')+')');
-    return query.orderBy('p.updatedAt', 'DESC').addOrderBy('p.id', 'ASC');
+    return query.orderBy('p.createdAt', 'DESC').addOrderBy('p.id', 'DESC');
   }
   async list(filters: Filters, all = false) {
     const query = this.query(filters);
@@ -187,8 +189,8 @@ export class ProductService {
     family = manager.create(FamilyEntity, { id: randomUUID(), articleCode, shortCode, createdAt: new Date() });
     await manager.save(family); families.push(family); return family;
   }
-  async update(id: string, revision: number, patch: { nameTr?:string;nameEn?:string;features?: Record<string, string>; technical?: Technical; baseCode?: string; active?: boolean;customerName?:string;stockCard?:{unit1Name:string;mainGroupCode:string;sendToWeb:boolean};customerGroupCode?:string;manufacturerCode?:string }, role: Role) {
-    if (role === 'arge' && (patch.features !== undefined || patch.baseCode !== undefined || patch.active !== undefined || patch.customerName!==undefined||patch.stockCard!==undefined||patch.customerGroupCode!==undefined||patch.nameTr!==undefined||patch.nameEn!==undefined)) throw new ForbiddenException('Ar-Ge yalnız teknik ölçüleri güncelleyebilir.');
+  async update(id: string, revision: number, patch: { procurementType?:'manufactured'|'purchased';nameTr?:string;nameEn?:string;features?: Record<string, string>; technical?: Technical; baseCode?: string; active?: boolean;customerName?:string;stockCard?:{unit1Name:string;mainGroupCode:string;sendToWeb:boolean};customerGroupCode?:string;manufacturerCode?:string }, role: Role) {
+    if (role === 'arge' && (patch.procurementType!==undefined || patch.features !== undefined || patch.baseCode !== undefined || patch.active !== undefined || patch.customerName!==undefined||patch.stockCard!==undefined||patch.customerGroupCode!==undefined||patch.nameTr!==undefined||patch.nameEn!==undefined)) throw new ForbiddenException('Ar-Ge yalnız teknik ölçüleri güncelleyebilir.');
     if (role === 'planlama' && (patch.technical !== undefined||patch.manufacturerCode!==undefined)) throw new ForbiddenException('Teknik ölçüleri Ar-Ge günceller.');
     if(patch.technical&&Object.hasOwn(patch.technical,'D1'))throw new BadRequestException('Gerçek D1 alanı kaldırıldı. Nominal çap kodlama özelliklerinde tutulur.');
     return this.locked(async manager => {
@@ -197,6 +199,10 @@ export class ProductService {
       if (p.revision !== revision) throw new ConflictException('Kayıt başka bir işlemde değişti. Güncel kaydı açıp tekrar deneyin.');
       const before = { code: p.code, nameTr:p.nameTr,nameEn:p.nameEn,data: JSON.parse(p.dataJson), active: p.active };
       const details = JSON.parse(p.dataJson);
+      if(patch.procurementType!==undefined&&patch.procurementType!==(details.procurementType??'manufactured')){
+        if(patch.procurementType==='purchased'&&(await manager.existsBy(ProductionLink,{productId:id})||await manager.existsBy(ProductionRecipe,{outputProductId:id})||await manager.existsBy(ProductionRoute,{outputProductId:id})))throw new ConflictException('Bu üründe kayıtlı üretim bağlantısı, reçete veya rota var. Kayıtlar korunuyor; tedarik şekli değiştirilmedi.');
+        details.procurementType=patch.procurementType;
+      }
       if(details.mikroImport?.lockedCoding&&(patch.baseCode!==undefined&&patch.baseCode!==p.baseCode||patch.features&&hash(patch.features)!==hash(details.features)))throw new BadRequestException('Bu kaynak ürünün kod eşlemesi doğrulanmalı. Kod/özellik değişikliği aktarım kontrolünden sonra yapılabilir.');
       if(patch.stockCard!==undefined){const input=patch.stockCard,unit=input.unit1Name.trim(),code=input.mainGroupCode.trim();if(!unit||unit.length>10||code.length>25||typeof input.sendToWeb!=='boolean')throw new BadRequestException('Stok kartı alanlarını kontrol edin.');const group=stockCardReferences.groups.find(g=>g.code===code);if(code&&!group&&code!==details.stockCard?.mainGroupCode)throw new BadRequestException('Ana grup kodunu Mikro tanım listesinden seçin.');details.stockCard={unit1Name:unit,mainGroupCode:code,mainGroupName:group?.name??(code?details.stockCard?.mainGroupName??'':''),sendToWeb:input.sendToWeb};}
       if(patch.customerGroupCode!==undefined){const value=patch.customerGroupCode.trim();if(value.length>25)throw new BadRequestException('Müşteri grup kodu en fazla 25 karakter olabilir.');details.customerGroupCode=value;}

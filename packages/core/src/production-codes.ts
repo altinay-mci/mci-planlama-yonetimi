@@ -14,8 +14,8 @@ export const defaultProductionRules={semi:{removedPrefix:'180',coatingValue:'0',
 export function deriveSemiFinishedCode(finishedCode:string,rules:SemiCodeRules=defaultProductionRules.semi):string{
   if(!/^[0-9]{3}$/.test(rules.removedPrefix)||!/^[0-9]$/.test(rules.coatingValue)||!Number.isInteger(rules.splitAfter)||rules.splitAfter<1||rules.splitAfter>10||!/^[-_.]$/.test(rules.separator))throw new Error('Yarı mamul kod kuralı geçersiz.');
   const match=/^([0-9]{13}[0-9.,]{2,10})((?:-(?:ICA|ICAR|ICR))?(?:-L)?)$/.exec(finishedCode.trim());
-  if(!match)throw new Error('Yarı mamul kuralı için 180 ile başlayan teknik mamul kodu gerekli.');
-  if(!match[1].startsWith(rules.removedPrefix))throw new Error('Mamul öneki yarı mamul kuralıyla eşleşmiyor.');
+  if(!match)throw new Error('Yarı mamul kuralı için teknik mamul kodu gerekli.');
+  if(!match[1].startsWith(rules.removedPrefix)&&!(rules.removedPrefix==='180'&&['182','183','184'].includes(match[1].slice(0,3))))throw new Error('Mamul öneki yarı mamul kuralıyla eşleşmiyor.');
   const body=match[1].slice(3);
   const uncoated=body.slice(0,3)+rules.coatingValue+body.slice(4);
   return uncoated.slice(0,rules.splitAfter)+rules.separator+uncoated.slice(rules.splitAfter)+match[2];

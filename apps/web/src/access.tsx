@@ -6,8 +6,8 @@ type Access={id?:string;lan:boolean;username?:string;displayName?:string;departm
 const local:Access={lan:false,department:'yonetim',isAdmin:true,roles:['planlama','arge'],logout:async()=>{},requestPasswordChange:()=>{}};
 const Context=createContext<Access>(local);
 export const useAccess=()=>useContext(Context);
-export const defaultPage=(access:Pick<Access,'department'>)=>access.department==='satis'?'sales-operations':access.department==='planlama'?'planning':'products';
-export function canPage(access:Pick<Access,'department'>,page:string){if(access.department==='yonetim')return true;if(page==='users')return false;if(access.department==='satis')return page==='sales-operations';if(access.department==='arge')return ['products','incomplete','pdm-checks'].includes(page);return true;}
+export const defaultPage=(access:Pick<Access,'department'>)=>access.department==='arge'?'products':'planning';
+export function canPage(access:Pick<Access,'department'>,page:string){if(['sales-analysis','sales-operations'].includes(page))return false;if(access.department==='yonetim')return true;if(page==='users'||page==='sales-analysis')return false;if(access.department==='satis')return false;if(access.department==='arge')return ['products','incomplete','pdm-checks'].includes(page);return true;}
 export function AccessGate({children}:{children:ReactNode}){
  const [access,setAccess]=useState<any>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[changing,setChanging]=useState(false);
  const read=async()=>{setLoading(true);try{const r=await fetch('/api/auth/session',{credentials:'same-origin'});if(r.status===401){setAccess(null);return}const body=await r.json();if(!r.ok)throw Error(body.message??'Oturum okunamadı.');if(!body.username||!['planlama','satis','arge','yonetim'].includes(body.department)||!Array.isArray(body.roles))throw Error('Oturum bilgisi doğrulanamadı.');setAccess(body);setError('')}catch(e){setError((e as Error).message)}finally{setLoading(false)}};

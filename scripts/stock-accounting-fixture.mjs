@@ -1,0 +1,2 @@
+import {stockAccountingFields} from '../apps/api/dist/stock-accounting.js';
+export const accountingGroups=['001','002','003'].map((code,i)=>({stmuh_kod:code,stmuh_ismi:['HAMMADDE','YARI MAMÜL','MAMÜL'][i],stmuh_iptal:false,...Object.fromEntries(Object.values(stockAccountingFields).map(field=>[field,''])),stmuh_muh_kod:['150.01.001','151.01.001','152.01.001'][i],stmuh_YurtIciSatMuhK:'600.01.001',stmuh_SatMalMuhKod:'620.01.001'}));

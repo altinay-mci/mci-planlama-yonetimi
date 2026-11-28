@@ -7,6 +7,8 @@ import {jobDeletionSource} from './work-order-delete.js';
 import {visualRecipePlan} from './request-visual-plan.js';
 import {applyVisualRouteTimes} from './visual-route-timing.js';
 import {DataSource} from 'typeorm';
+import {ProductionCard} from './production.entities.js';
+import {ProductEntity} from './entities.js';
 import {requestRouteIssues} from './request-route-issues.js';
 import {recipeOptions,selectRecipeMaterials,type MaterialSelection} from './request-material-selection.js';
 import {requestRecipeIssues} from './request-recipe-issues.js';
@@ -265,7 +267,7 @@ export class RequestJobSqlService {
  private async identify(db:any,id:string){
   id=id.toUpperCase().replace(/[{}]/g,'');
   const requests=await this.query(db,'SELECT * FROM dbo.URETIM_TALEPLERI WITH (UPDLOCK,HOLDLOCK) WHERE utl_Guid=@id',{id});
-  const t=requests[0];if(requests.length!==1||t.utl_iptal||t.utl_kilitli||t.utl_kapat_fl)fail('Talep bulunamadı, kapalı veya kilitli.');
+  const t=requests[0];if(t&&this.data){const card=await this.data.manager.findOneBy(ProductionCard,{code:t.utl_Stok_kodu});if(card&&JSON.parse(card.dataJson).procurementType==='purchased')fail('İthal yarı mamulde üretim iş emri açılamaz. İTHAL SİPARİŞ GİRİLMESİ GEREKİYOR.');}if(requests.length!==1||t.utl_iptal||t.utl_kilitli||t.utl_kapat_fl)fail('Talep bulunamadı, kapalı veya kilitli.');
   const linked=await this.query(db,'SELECT * FROM dbo.ISEMIRLERI WHERE is_Baglanti_uid=@id AND is_BaglantiTipi=2 AND is_iptal=0',{id});
   // Existing codes are retained; new codes identify the request row, not a hardcoded pilot.
   let job=linked.length===1?linked[0].is_Kod:(t.utl_evrak_seri==='MCI'&&t.utl_satir_no===0&&t.utl_evrak_sira<10000000?'MCI'+String(t.utl_evrak_sira).padStart(7,'0')+' 0001':'MC'+digest(id).slice(0,22).toUpperCase());
