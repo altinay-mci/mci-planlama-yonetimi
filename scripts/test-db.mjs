@@ -222,7 +222,7 @@ try {
   });
   await run('Ham madde test aktarimi: tekrar kayit yok, esleme Blank bazinda',async()=>{
     const production=new ProductionService(app);
-    const fixture={database:'MikroDB_V16_SBACNC',at:'2026-11-08T00:00:00Z',rows:[{code:'TEST-RAW-SOURCE-1',name:'Test kaynak çubuk 1',unit:'KİLOGRAM',stockType:11,inactive:false,cancelled:false},{code:'TEST-RAW-SOURCE-2',name:'Test kaynak çubuk 2',unit:'KİLOGRAM',stockType:11,inactive:false,cancelled:false}]};
+    const fixture={database:'MikroDesktop_SBACNC_TEST',at:'2026-11-08T00:00:00Z',rows:[{code:'TEST-RAW-SOURCE-1',name:'Test kaynak çubuk 1',unit:'KİLOGRAM',stockType:11,inactive:false,cancelled:false},{code:'TEST-RAW-SOURCE-2',name:'Test kaynak çubuk 2',unit:'KİLOGRAM',stockType:11,inactive:false,cancelled:false}]};
     const plan=buildRawPlan(fixture);const beforeRecipes=await app.manager.find(ProductionRecipe);const beforeCards=await app.manager.count(ProductionCard);
     const first=await app.transaction(m=>applyRawPlan(m,plan));assert.equal(first.created,2);assert.equal(await app.manager.count(ProductionCard),beforeCards+2);assert.deepEqual(await app.manager.find(ProductionRecipe),beforeRecipes);
     const repeat=await app.transaction(m=>applyRawPlan(m,plan));assert.equal(repeat.created,0);assert.equal(repeat.skipped,2);

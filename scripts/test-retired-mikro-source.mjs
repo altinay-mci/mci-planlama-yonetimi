@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import {buildRawPlan} from './mikro-raw-import-model.mjs';
+const row={code:'TEST-RAW',name:'Test raw',unit:'KG',stockType:11};
+assert.throws(()=>buildRawPlan({database:'MikroDB_V16_SBACNC',rows:[row]}),/eski kaynak aktarımı kapalı/);
+assert.equal(buildRawPlan({database:'MikroDesktop_SBACNC_TEST',rows:[row]}).rows.length,1);
+const script=readFileSync(new URL('./import-mikro-raw-materials.mjs',import.meta.url),'utf8');
+assert(!/\bimport\s|\.initialize\(|readFile/.test(script),'Retired entry point must not open SQL or read credentials/snapshots');
+const result=spawnSync(process.execPath,['scripts/import-mikro-raw-materials.mjs','--apply'],{encoding:'utf8'});
+assert.equal(result.status,1);assert.match(result.stderr,/devre dışı/);
+const source=readFileSync(new URL('./mikro-source-plan.mjs',import.meta.url),'utf8');assert(source.includes("manifest.database!=='MikroDesktop_SBACNC_TEST'"));
+console.log('PASS: retired database rejected, legacy --apply stops without SQL/files, current source remains allowed. No database changes.');

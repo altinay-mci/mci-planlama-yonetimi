@@ -3,7 +3,7 @@ import {readFile,writeFile,unlink,mkdir} from 'node:fs/promises';
 import {OfflineService} from '../apps/api/dist/offline.service.js';
 const mode='.local/offline/mode.json';let original;try{original=await readFile(mode)}catch(e){if(e.code!=='ENOENT')throw e}
 let store=new Map(),calls=[],changed=false,uncertain=false;
-const mikro={status:async()=>({settings:{firmCode:'SBACNC_TEST'}})};
+const mikro={status:async()=>({settings:{firmCode:'SBACNC_TEST',revision:1}})};
 const workflow={preview:async p=>{calls.push('preview');return {workflowId:'w',input:p,net:10,minimum:0}},start:async()=>{calls.push('start');return {id:'w',status:'running'}},status:async()=>({status:'done'})};
 const edits={preview:async p=>{calls.push('edit-preview');return {token:'token',input:p,before:{completed:changed?9:8,defective:1}}},confirm:async()=>{calls.push('edit-confirm');if(uncertain)throw Error('timeout');return {message:'ok'}}};
 const service=new OfflineService(mikro,workflow,edits,{preview:async()=>({ready:true,id:'t',rows:[],errors:[]}),start:async()=>({id:'t'})},{closePreview:async()=>({quantity:changed?9:8}),confirm:async()=>({message:'closed'})});

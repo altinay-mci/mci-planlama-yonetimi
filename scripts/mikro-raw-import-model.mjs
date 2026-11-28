@@ -4,7 +4,7 @@ import {ProductionCard} from '../apps/api/dist/production.entities.js';
 import {ProductEntity,ChangeEntity} from '../apps/api/dist/entities.js';
 const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 export function buildRawPlan(source){
- assert.equal(source.database,'MikroDB_V16_SBACNC');assert.ok(Array.isArray(source.rows)&&source.rows.length>0);
+ assert.equal(source.database,'MikroDesktop_SBACNC_TEST','Yalnız güncel Mikro test kaynağı kullanılabilir; eski kaynak aktarımı kapalı.');assert.ok(Array.isArray(source.rows)&&source.rows.length>0);
  const rows=source.rows.map(row=>{assert.equal(row.stockType,11);assert.ok(['KG','KİLOGRAM','KILOGRAM'].includes(row.unit));assert.ok(row.code&&row.code.trim()===row.code&&row.code.length<=25);assert.ok(row.name?.trim()&&row.name.length<=127);return {...row};});
  assert.equal(new Set(rows.map(row=>row.code.toUpperCase())).size,rows.length);
  return {database:source.database,extractedAt:source.at,sourceHash:digest(source),rows};

@@ -308,6 +308,7 @@
 :root[data-theme] .mikro-test-check{font-size:var(--type-body)!important}
 :root[data-theme] .mikro-import-summary .form-grid strong{font-size:var(--type-page)!important}
 :root[data-theme] .mikro-import-summary .form-grid p{font-size:var(--type-small)!important}
+
 :root[data-theme] .management-sales h1{font-size:var(--type-page)!important}
 :root[data-theme] .management-sales h2{font-size:var(--type-body)!important}
 :root[data-theme] .management-sales .ms-brand{font-size:var(--type-page)!important}

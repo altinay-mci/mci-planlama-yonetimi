@@ -39,7 +39,7 @@ export class ProductionRoutes{
   const where=cardId?{outputCardId:cardId}:{outputProductId:productId};
   return {...row,productId:uuid(productId),stage,targetId:uuid(cardId??productId),code:stage==='blank'?row.blankCode:stage==='semi'?row.semiCode:row.code,where,outputCardId:cardId,outputProductId:cardId?null:productId};
  }
- private async importedSource(ctx:any,m:EntityManager){const value=ctx.stage==='finished'?ctx.dataJson:(await m.findOneByOrFail(ProductionCard,{id:ctx.targetId})).dataJson;const source=JSON.parse(value).mikroProductionSource;return ['MikroDesktop_SBACNC','MikroDesktop_SBACNC_TEST'].includes(source?.database)&&source.stock?.sto_kod===ctx.code?source:null;}
+ private async importedSource(ctx:any,m:EntityManager){const value=ctx.stage==='finished'?ctx.dataJson:(await m.findOneByOrFail(ProductionCard,{id:ctx.targetId})).dataJson;const source=JSON.parse(value).mikroProductionSource;return typeof source?.database==='string'&&source.database.toUpperCase()!=='MIKRODB_V16_SBACNC'&&source.stock?.sto_kod===ctx.code?source:null;}
  async read(productId:string,stage:RouteStage,m=this.data.manager){
  const ctx=await this.context(productId,stage,m);const route=await m.findOneBy(ProductionRoute,ctx.where);
  const sharedProducts=stage==='finished'?1:await m.count(ProductionLink,{where:stage==='blank'?{blankId:ctx.blankId}:{semiId:ctx.semiId}});

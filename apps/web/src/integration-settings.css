@@ -1,0 +1,8 @@
+.integration-tabs{display:flex;gap:8px;border-bottom:1px solid #d7dfeb;margin:0 0 24px;padding:0 0 8px;flex-wrap:wrap}
+.integration-tabs [role=tab]{display:flex;align-items:center;gap:9px;padding:13px 20px;border:1px solid transparent;border-radius:9px;background:transparent;color:#627890;font:inherit;font-weight:600;cursor:pointer}
+.integration-tabs [role=tab][aria-selected=true]{background:#3d7056;color:#fff;box-shadow:0 3px 8px #173f2012}
+.integration-tabs [role=tab]:focus-visible{outline:3px solid #9cbac7;outline-offset:2px}
+.sql-security-options{display:flex;flex-direction:column;justify-content:center;gap:16px}
+.sql-security-options label{display:flex;align-items:center;gap:10px;line-height:1.5}
+.integration-panel[hidden]{display:none}
+@media(max-width:650px){.integration-tabs [role=tab]{flex:1;justify-content:center;padding:12px}}

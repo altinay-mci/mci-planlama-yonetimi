@@ -18,6 +18,11 @@ export function validateJobDeletion(s:any){
 export async function jobDeletionSource(read:Read,job:string,includeCancelled=false){
  const headers=await read('SELECT * FROM dbo.ISEMIRLERI WHERE is_Kod=@job'+(includeCancelled?'':' AND is_iptal=0'),{job});
  if(headers.length!==1)fail('İş emri bulunamadı veya silinmiş.');const header=headers[0];
+ // Include all custom data in the preview fingerprint and pre-delete backup.
+ // Confirmation runs in a serializable transaction; hold the Record_uid range until it completes.
+ const userTable=await read("SELECT OBJECT_ID(N'dbo.ISEMIRLERI_USER',N'U') id");
+ const userTableExists=userTable[0]?.id!=null;
+ const userFields=userTableExists?await read('SELECT * FROM dbo.ISEMIRLERI_USER WITH(UPDLOCK,HOLDLOCK) WHERE Record_uid=@id',{id:header.is_Guid}):[];
  const materials=await read('SELECT * FROM dbo.URETIM_MALZEME_PLANLAMA WHERE upl_isemri=@job'+(includeCancelled?'':' AND upl_iptal=0')+' ORDER BY upl_Guid',{job});
  const routes=await read('SELECT * FROM dbo.URETIM_ROTA_PLANLARI WHERE RtP_IsEmriKodu=@job'+(includeCancelled?'':' AND RtP_iptal=0')+' ORDER BY RtP_Guid',{job});
  const movements=await read('SELECT TOP 1 sth_Guid FROM dbo.STOK_HAREKETLERI WHERE sth_isemri_gider_kodu=@job AND sth_iptal=0',{job});
@@ -41,5 +46,13 @@ export async function jobDeletionSource(read:Read,job:string,includeCancelled=fa
    if(links.some((e:any)=>!matches.some((m:any)=>m.se_Guid===e.se_Guid)))fail('Talep fişinin başka belge bağlantısı var.');
   }
  }
- return validateJobDeletion({header,materials,routes,movements,receipts,children,matches,materialStatus,request:requests[0]??null,purge:includeCancelled});
+ return validateJobDeletion({header,userTableExists,userFields,materials,routes,movements,receipts,children,matches,materialStatus,request:requests[0]??null,purge:includeCancelled});
+}
+
+// Called only inside the owning job's deletion transaction, after the full source backup.
+export async function deleteJobUserFields(execute:Read,source:{header:{is_Guid:string};userTableExists:boolean}){
+ if(!source.userTableExists)return;
+ const params={id:source.header.is_Guid};
+ await execute('DELETE FROM dbo.ISEMIRLERI_USER WHERE Record_uid=@id',params);
+ if((await execute('SELECT TOP 1 Record_uid FROM dbo.ISEMIRLERI_USER WHERE Record_uid=@id',params)).length)fail('Kullanıcı tanımlı alan kaydının silinmesi doğrulanamadı; işlem geri alındı.');
 }
