@@ -21,6 +21,7 @@ export function normalizeSharedStatus(status:SharedStatus):SharedStatus{
   const operations=Object.fromEntries(Object.entries(policy.operations).map(([name,value])=>[name,enabled&&value===true&&['ProductionRequest','WorkOrderCreate','WorkOrderActivate'].includes(name)]));
   status={...status,target:t,operations,transferEnabled:operations.ProductionRequest===true,readOnly:!operations.ProductionRequest};
  }
+ if(!status.operations)throw new BadRequestException("Planlama izinleri eksik.");
  validateReadTarget(status);return status;
 }
 export const sharedMikroStatus=async():Promise<SharedStatus>=>normalizeSharedStatus(await bridge('status',{}));
