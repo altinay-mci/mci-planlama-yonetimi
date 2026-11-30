@@ -1,6 +1,7 @@
 import type {SchemeConfig} from '@mci/core';
 
 export default function FormCompatibilityEditor({config,onChange}:{config:SchemeConfig;onChange:(patch:Partial<SchemeConfig>)=>void}){
+  if(config.components.find(c=>c.key==='mainGroup')?.fixed==='182')return <div className="info-box">El kılavuzlarında A, B, C, D, E ve F formları kanal tipinden bağımsız seçilebilir. Form seçeneklerini Kod parçaları bölümünden düzenleyebilirsiniz.</div>;
   const flutes=config.components.find(c=>c.key==='flute')?.options??[];
   const forms=config.components.find(c=>c.key==='form')?.options??[];
   const rules=config.formCompatibility;
@@ -15,6 +16,6 @@ export default function FormCompatibilityEditor({config,onChange}:{config:Scheme
           return <td key={formId}><input type="checkbox" aria-label={`${flute.label} · ${form.label}`} checked={selected.includes(formId)} onChange={()=>onChange({formCompatibility:{...rules,[fluteId]:selected.includes(formId)?selected.filter(id=>id!==formId):[...selected,formId]}})}/></td>;
         })}</tr>;
       })}</tbody></table></div>}
-    <div className="form-note">Değişiklik yeni algoritma sürümü olarak kaydedilir; Planlama aktif ettikten sonra yeni ürünlerde kullanılır. Mevcut ürünler kendi sürümünü korur.</div>
+    <div className="form-note">Kaydettiğiniz değişiklik doğrudan aktif olur ve yeni ürünlerde kullanılır. Mevcut ürünlerin kodları ve adları korunur.</div>
   </>;
 }

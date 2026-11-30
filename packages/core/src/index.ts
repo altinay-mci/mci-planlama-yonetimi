@@ -1,11 +1,13 @@
 import {formCompatibility} from './form-compatibility';
 import {catalogTapNames} from './catalog-additions.js';
+export {tapGroups,tapGroupCode} from './tap-groups.js';
 export {catalogTapNames,addStiCatalogOptions} from './catalog-additions.js';
 import { createHash } from 'node:crypto';
 export {blankStockPlan} from './blank-stock-plan.js';
 import initialSchemes from './schemes.json';
 export {deriveSemiFinishedCode,deriveBlankCode,defaultProductionRules,type BlankCodeInput,type BlankCodeRules,type SemiCodeRules} from './production-codes.js';
 
+export type ProcurementType = 'manufactured' | 'purchased';
 export type ProductKind = 'standard' | 'special';
 export type Role = 'planlama' | 'arge';
 export interface CodeOption { id?: string; code: string; label: string; en?: string; tapTypeTr?:string; tapTypeEn?:string }
@@ -20,12 +22,13 @@ export interface SchemeConfig {
 }
 export interface Scheme { id: string; groupId: string; version: number; name: string; active: boolean; config: SchemeConfig; createdAt: string }
 export interface DiameterPitch {diameter:string;pitch:string}
-export interface GenerationGroup { schemeId: string; kind: ProductKind; selections: Record<string, string[]>; diameters: string[]; cooling: string; direction: string; customerName?:string;diameterPitches?:DiameterPitch[] }
+export interface GenerationGroup { schemeId: string; kind: ProductKind; procurementType?:ProcurementType; selections: Record<string, string[]>; diameters: string[]; cooling: string; direction: string; customerName?:string;diameterPitches?:DiameterPitch[] }
 export interface GenerationRequest { requestId: string; groups: GenerationGroup[] }
 export interface Candidate {
   schemeId: string; kind: ProductKind; features: Record<string, string>; technicalKey: string;
   baseCode: string; cooling: string; articleCode: string | null; diameterCode: string | null;
   nameTr: string; nameEn: string; size: string; blank: string; coating: string; familyLabel: string;
+  procurementType?:ProcurementType;
   customerName?:string;
   existingId?: string; existingCode?: string; error?: string; code?: string; shortCode?: string | null; orderCode?: string | null;
 }
@@ -43,6 +46,7 @@ export interface Product {
   schemeId: string; schemeName: string; schemeVersion: number; features: Record<string, string>;
   technical: Technical; active: boolean; revision: number; createdAt: string; updatedAt: string;
   missing: string[]; size: string; blank: string; coating: string; cooling: string; familyLabel: string;
+  procurementType?:ProcurementType;
   customerName?:string;
   customerGroupCode?:string;
   manufacturerCode?:string;
@@ -148,7 +152,7 @@ export function resolveCandidate(scheme: Scheme, kind: ProductKind, selected: Re
     if(kind==='special'&&c.key==='series'){codes.series='0'.repeat(c.width);vars.series='';vars.seriesEn='';continue;}
     if (c.key === 'diameter') { codes[c.key] = diameter.code; vars.diameter = diameter.label; vars.diameterEn = diameter.label; continue; }
     if (c.derived === 'diameterPitch') { if (!diameter.pitchCode) throw new Error('Seçilen çapın hatve kodu tanımlı değil.'); codes[c.key] = diameter.pitchCode; continue; }
-    if (c.fixed !== undefined) { codes[c.key] = c.fixed; vars[c.key] = c.fixed; vars[`${c.key}En`] = c.fixed; if (c.key !== 'mainGroup') semantic[c.key] = c.fixed; continue; }
+    if (c.fixed !== undefined) { codes[c.key] = c.fixed; vars[c.key] = c.fixed; vars[`${c.key}En`] = c.fixed; if (c.key !== 'mainGroup') semantic[c.key] = c.fixed; else if(['182','183','184'].includes(c.fixed)){semantic.tapGroup=c.fixed;canonicalFeatures.tapGroup=c.fixed;} continue; }
     const option = c.options?.find(o => (o.id ?? o.code) === selected[c.key]);
     if (!option) throw new Error(`${c.label} seçilmedi veya geçersiz.`);
     codes[c.key] = option.code; vars[c.key] = option.label; vars[`${c.key}En`] = option.en ?? option.label;
@@ -175,7 +179,7 @@ export function resolveCandidate(scheme: Scheme, kind: ProductKind, selected: Re
   const holeEn = flute === '4' ? 'Blind' : flute === '6' ? 'Through' : 'Through-blind';
   const tolerance = vars.tolerance ?? '';
   const tolName = isFormer ? ({ '14': 'ISO 1X (4HX)', '15': 'ISO 2X (6HX)', '16': 'ISO 3X (6GX)' }[codes.tolerance] ?? tolerance) : tolerance;
-  const material = kind==='special'?specialMaterial:['5', '6'].includes(series) ? 'HSS-E-PM' : 'HSS-E';
+  const material = kind==='standard'&&codes.mainGroup==='182'?'HSS':kind==='special'?specialMaterial:['5', '6'].includes(series) ? 'HSS-E-PM' : 'HSS-E';
   const coatingName = codes.coating === '0' ? '' : (vars.coating ?? '');
   const nameSize = ['UNF','UNC'].includes(config.threadSystem) ? `${size} ${config.threadSystem}` : config.threadSystem === 'UNJF' ? `UNJF ${size}` : size;
   Object.assign(vars, {
@@ -209,6 +213,7 @@ export function expandGroups(groups: GenerationGroup[], schemes: Scheme[]): Cand
   const keys = new Set<string>();
   for (const group of groups) {
     if (!['standard', 'special'].includes(group.kind)) throw new Error('Ürün türü geçersiz.');
+    if(group.procurementType!==undefined&&!['manufactured','purchased'].includes(group.procurementType))throw new Error('Tedarik şekli geçersiz.');
     const customerName=typeof group.customerName==='string'?group.customerName.trim():'';
     if(group.kind==='special'&&(!customerName||customerName.length>200))throw new Error('Özel ürün için müşteri adı gerekli (en fazla 200 karakter).');
     const scheme = schemes.find(s => s.id.toLowerCase() === group.schemeId.toLowerCase() && s.active);
@@ -237,6 +242,7 @@ export function expandGroups(groups: GenerationGroup[], schemes: Scheme[]): Cand
     if(!combinations.length)throw new Error('Seçtiğiniz kanal ve formlar arasında uyumlu kombinasyon yok. Form–kanal eşleşmelerini kontrol edin.');
     for (const selection of combinations) {
       const candidate = resolveCandidate(scheme, group.kind, selection);
+      candidate.procurementType=group.procurementType??'manufactured';
       if(group.kind==='special')candidate.customerName=customerName;
       if (keys.has(candidate.technicalKey)) throw new Error('Aynı ürün, seçtiğiniz gruplarda birden fazla kez bulunuyor.');
       keys.add(candidate.technicalKey); out.push(candidate);

@@ -1,10 +1,10 @@
 import {validateSqlTarget} from './planning-write-policy.js';
+import {mikroSqlSettings} from './mikro-sql-settings.js';
 import {requireMikroOnline} from './offline-state.js';
 import {BadRequestException,ConflictException,Injectable} from '@nestjs/common';
 import {createRequire} from 'node:module';
 import {createHash,randomUUID} from 'node:crypto';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
-import {spawnSync} from 'node:child_process';
 import {MikroApiService} from './mikro-api.service.js';
 const sql=createRequire(import.meta.url)('mssql');
 const digest=(v:unknown)=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -16,15 +16,7 @@ const fail=(message:string):never=>{throw new BadRequestException(message)};
 @Injectable()
 export class ReceiptSqlService{
  constructor(private readonly mikro:MikroApiService){}
- private async pool(role:string){await requireMikroOnline();
-  const status=await this.mikro.status(role);if(role!=='planlama'||status.settings.firmCode!=='SBACNC_TEST')fail('SQL fiş düzeltmesi yalnız Planlama ve SBACNC_TEST için kullanılabilir.');
-  const cfg=JSON.parse(await readFile('.local/mikro-sql/settings.json','utf8'));
-  validateSqlTarget((await this.mikro.writePolicy(role)).target,cfg);
-  const secret=spawnSync('pwsh.exe',['-NoProfile','-NonInteractive','-File','scripts/mikro-secrets.ps1','-Mode','Unprotect'],{input:cfg.cipher,encoding:'utf8',windowsHide:true,timeout:10000});
-  if(secret.status!==0)fail('SQL bağlantı bilgisi açılamadı.');
-  const pool=await new sql.ConnectionPool({server:cfg.server,user:cfg.user,password:secret.stdout.trimEnd(),database:cfg.database,options:{encrypt:true,trustServerCertificate:true},connectionTimeout:12000,requestTimeout:30000}).connect();
-  if((await pool.request().query('SELECT DB_NAME() name')).recordset[0]?.name!==cfg.database){await pool.close();fail('SQL veritabanı doğrulanamadı.');}return pool;
- }
+ private async pool(role:string){await requireMikroOnline();const status=await this.mikro.status(role);if(role!=='planlama'||status.settings.firmCode!=='SBACNC_TEST')fail('SQL işlemi yalnız Planlama ve SBACNC_TEST için kullanılabilir.');const cfg=await mikroSqlSettings.status(role);validateSqlTarget((await this.mikro.writePolicy(role)).target,cfg.settings);return mikroSqlSettings.open(cfg.settings.revision);}
  private async query(db:any,text:string,params:Record<string,unknown>={}){const r=new sql.Request(db);for(const [k,v] of Object.entries(params))r.input(k,v);return (await r.query(text)).recordset??[];}
  private validate(input:Edit){if(!/^[\da-f-]{36}$/i.test(guid(input.id))||!input.job||input.job.length>25||![input.completed,input.defective].every(v=>Number.isSafeInteger(v)&&v>=0&&v<=1e8)||!input.reason||input.reason.trim().length<3||input.reason.length>250)fail('Geçersiz fiş düzeltme bilgileri.');}
  private async source(db:any,input:Edit,lock=false){
@@ -53,9 +45,9 @@ export class ReceiptSqlService{
   return patch;
  }
  async hasTicket(token:string){if(!/^[\da-f-]{36}$/i.test(token))return false;try{await readFile(folder+'/'+token+'.json');return true}catch(e){if((e as NodeJS.ErrnoException).code==='ENOENT')return false;throw e;}}
- async preview(input:Edit,role:string){this.validate(input);const pool=await this.pool(role);try{const before=await this.source(pool,input),patch=this.patch(before.row,input);if(equal(before.row.OpT_TamamlananMiktar,input.completed)&&equal(before.row.Opt_BozukMiktar,input.defective))fail('Değişiklik yapılmadı.');const ticket={token:randomUUID(),input,expires:Date.now()+600000,status:'pending',fingerprint:digest(before),before:{completed:Number(before.row.OpT_TamamlananMiktar),defective:Number(before.row.Opt_BozukMiktar),series:before.row.OpT_EvrakNoSeri,number:before.row.OpT_EvrakNoSira,line:before.row.OpT_EvrakSatirNo},patch};await mkdir(folder,{recursive:true});await writeFile(folder+'/'+ticket.token+'.json',JSON.stringify(ticket));return ticket;}finally{await pool.close();}}
+ async preview(input:Edit,role:string){this.validate(input);const pool=await this.pool(role);try{const before=await this.source(pool,input),patch=this.patch(before.row,input);if(equal(before.row.OpT_TamamlananMiktar,input.completed)&&equal(before.row.Opt_BozukMiktar,input.defective))fail('Değişiklik yapılmadı.');const ticket={token:randomUUID(),sqlRevision:pool.mciSqlRevision??0,input,expires:Date.now()+600000,status:'pending',fingerprint:digest(before),before:{completed:Number(before.row.OpT_TamamlananMiktar),defective:Number(before.row.Opt_BozukMiktar),series:before.row.OpT_EvrakNoSeri,number:before.row.OpT_EvrakNoSira,line:before.row.OpT_EvrakSatirNo},patch};await mkdir(folder,{recursive:true});await writeFile(folder+'/'+ticket.token+'.json',JSON.stringify(ticket));return ticket;}finally{await pool.close();}}
  async confirm(token:string,role:string,dryRun=false){await this.mikro.requireWrites(role,'OperationCorrection');
-  if(!/^[\da-f-]{36}$/i.test(token))fail('Geçersiz onay.');const ticket=JSON.parse(await readFile(folder+'/'+token+'.json','utf8'));const pool=await this.pool(role),tx=new sql.Transaction(pool);let open=false;
+  if(!/^[\da-f-]{36}$/i.test(token))fail('Geçersiz onay.');const ticket=JSON.parse(await readFile(folder+'/'+token+'.json','utf8'));await mikroSqlSettings.assertTicket(ticket,role);const pool=await this.pool(role),tx=new sql.Transaction(pool);let open=false;
   try{
    await tx.begin(sql.ISOLATION_LEVEL.SERIALIZABLE);open=true;
    await this.query(tx,"DECLARE @r int EXEC @r=sys.sp_getapplock @Resource=N'MCi-receipt-edit',@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000 IF @r<0 THROW 51000,'Fis kilidi alinamadi',1");

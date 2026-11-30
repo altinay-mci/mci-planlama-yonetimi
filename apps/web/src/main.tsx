@@ -8,6 +8,8 @@ import './brand.css';
 import './appearance-generated.css';
 import './appearance.css';
 import './portal.css';
+import './typography-generated.css';
+import './table-design.css';
 import {initializeAppearance} from './appearance';
 initializeAppearance();
 if(portalEnabled)document.documentElement.dataset.portal='true';

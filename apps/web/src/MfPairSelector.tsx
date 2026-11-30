@@ -1,3 +1,4 @@
+import {sortedDiameters} from './diameter-order';
 import {useState} from 'react';
 import type {DiameterPitch,SchemeConfig} from '@mci/core';
 import {Search} from 'lucide-react';
@@ -7,7 +8,7 @@ export default function MfPairSelector({config,value,onChange}:{config:SchemeCon
   const [query,setQuery]=useState('');const [selectedOnly,setSelectedOnly]=useState(false);
   const pitches=config.components.find(c=>c.key==='pitch')?.options??[];
   const selected=new Set(value.map(key));const selectedDiameters=new Set(value.map(p=>p.diameter));
-  const visible=config.diameters.filter(d=>(!selectedOnly||selectedDiameters.has(d.key))&&d.label.toLocaleLowerCase('tr-TR').includes(query.trim().toLocaleLowerCase('tr-TR')));
+  const visible=sortedDiameters(config.diameters).filter(d=>(!selectedOnly||selectedDiameters.has(d.key))&&d.label.toLocaleLowerCase('tr-TR').includes(query.trim().toLocaleLowerCase('tr-TR')));
   const targets=visible.flatMap(d=>pitches.map(p=>({diameter:d.key,pitch:p.id??p.code})));
   return <section className="mf-pairs">
     <div className="diameter-heading"><div><h3>Çap ve hatve eşleşmelerini seçin</h3><p><strong>{value.length} eşleşme</strong> · {selectedDiameters.size} çap · Her işaretli kutu bir çap–hatve çiftidir.</p></div><button className="text-button muted" onClick={()=>onChange([])}>Tüm seçimleri temizle</button></div>

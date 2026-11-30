@@ -72,7 +72,7 @@ export async function createAuth(){
    throw fail(404,'İşlem bulunamadı.');
   }
   if(!allowedDepartment(auth.u.department,req.method,path,req.body))throw fail(403,auth.u.department==='arge'?'Ar-Ge yalnız teknik ölçüleri ve üretici kodunu değiştirebilir.':'Bu işlem için departman yetkiniz yok.');
-  const roles=departmentRoles(auth.u.department),requested=req.headers['x-pilot-role'];if(requested&&!roles.includes(requested as any))throw fail(403,'Bu çalışma alanı için yetkiniz yok.');req.headers['x-pilot-role']=String(requested??roles[0]);req.headers['x-lan-user']=auth.u.username;next();
+  const roles=departmentRoles(auth.u.department),requested=req.headers['x-pilot-role'];if(requested&&!roles.includes(requested as any))throw fail(403,'Bu çalışma alanı için yetkiniz yok.');req.headers['x-pilot-role']=String(requested??roles[0]);req.headers['x-lan-user']=auth.u.username;req.headers['x-mci-department']=auth.u.department;next();
  }catch(e){const error=e as Error&{status?:number};res.status(error.status??500).json({message:error.status?error.message:'Kimlik doğrulama işlemi tamamlanamadı.'})}};
  return {middleware};
 }

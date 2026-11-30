@@ -1,0 +1,29 @@
+import {useCallback,useEffect,useState} from 'react';
+import {Check,Database,LoaderCircle,RefreshCw,ShieldCheck} from 'lucide-react';
+import type {Role} from '@mci/core';
+type Settings={revision:number;server:string;port:number;database:string;user:string;encrypt:boolean;trustServerCertificate:boolean};
+type Result={ok:boolean;testedAt:string;message:string;database:string;milliseconds:number};
+type Status={settings:Settings;passwordSet:boolean;updatedAt:string|null;lastTest:Result|null};
+export default function MikroSqlSettings({api,role,notify}:{api:(path:string,options?:RequestInit)=>Promise<any>;role:Role;notify:(text:string,error?:boolean)=>void}){
+ const [saved,setSaved]=useState<Status|null>(null),[form,setForm]=useState<Settings|null>(null),[password,setPassword]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const load=useCallback(async()=>{setBusy(true);setError('');try{const result=await api('/mikro-sql-settings');setSaved(result);setForm(result.settings);setPassword('');}catch(e){setError((e as Error).message);}finally{setBusy(false);}},[api]);
+ useEffect(()=>{if(role==='planlama')load();else{setForm(null);setSaved(null);setPassword('');}},[role,load]);
+ const dirty=Boolean(form&&saved&&(JSON.stringify(form)!==JSON.stringify(saved.settings)||password));
+ const change=<K extends keyof Settings>(key:K,value:Settings[K])=>setForm(v=>v?{...v,[key]:value}:v);
+ async function save(){if(!form)return;setBusy(true);setError('');try{const result=await api('/mikro-sql-settings',{method:'POST',body:JSON.stringify({...form,...(password?{password}:{})})});setSaved(result);setForm(result.settings);setPassword('');notify('Mikro SQL bağlantı ayarları kaydedildi.');}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
+ async function test(){if(!saved)return;setBusy(true);setError('');try{const result=await api('/mikro-sql-settings/test',{method:'POST',body:JSON.stringify({revision:saved.settings.revision})});setSaved(v=>v?{...v,lastTest:result}:v);notify(result.message,!result.ok);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
+ if(role!=='planlama')return <p>SQL bağlantı ayarları Planlama yetkisi gerektirir.</p>;
+ return <section className="panel mikro-settings"><div className="panel-heading"><h2><Database size={22}/> SQL bağlantı bilgileri</h2><button className="button ghost" disabled={busy} onClick={load}><RefreshCw size={16}/>Yeniden yükle</button></div>
+  <div className="info-box"><ShieldCheck size={20}/><span>Doğrudan SQL bağlantısı iş emri ve üretim fişi işlemlerinde kullanılır. Bağlantı testi yalnız hedef veritabanını okur. Hedef veritabanını aşağıdaki alana yazın. SQL bağlantısı API bağlantısından bağımsız kaydedilir ve test edilir.</span></div>
+  {error&&<div className="info-box amber" role="alert">{error}</div>}
+  {form?<form onSubmit={e=>{e.preventDefault();save();}}><div className="form-grid two">
+   <label className="field"><span>SQL sunucusu / IP adresi</span><input required value={form.server} disabled={busy} maxLength={200} onChange={e=>change('server',e.target.value)} placeholder="192.168.1.184"/><small>Sunucu adı, IP veya SUNUCU\INSTANCE yazabilirsiniz.</small></label>
+   <label className="field"><span>SQL portu</span><input required type="number" min={1} max={65535} value={form.port} disabled={busy||form.server.includes('\\')} onChange={e=>change('port',Number(e.target.value))}/><small>Adlandırılmış instance kullanıldığında port SQL Browser tarafından bulunur.</small></label>
+   <label className="field"><span>Veritabanı adı</span><input required value={form.database} disabled={busy} onChange={e=>change('database',e.target.value)}/><small>Bağlanılacak Mikro firma veritabanının tam adını yazın.</small></label>
+   <label className="field"><span>SQL kullanıcı adı</span><input required maxLength={128} autoComplete="off" value={form.user} disabled={busy} onChange={e=>change('user',e.target.value)}/></label>
+   <label className="field"><span>SQL kullanıcı şifresi {saved?.passwordSet?'· Kayıtlı':''}</span><input type="password" autoComplete="new-password" maxLength={500} value={password} disabled={busy} onChange={e=>setPassword(e.target.value)} placeholder={saved?.passwordSet?'•••••••• · Değiştirmek için yazın':'SQL kullanıcı şifresini girin'}/><small>Boş bırakırsanız kayıtlı şifre korunur. Windows hesabına bağlı şifreli saklanır.</small></label>
+   <div className="sql-security-options"><label><input type="checkbox" checked={form.encrypt} disabled={busy} onChange={e=>change('encrypt',e.target.checked)}/>Bağlantıyı şifrele (Encrypt)</label><label><input type="checkbox" checked={form.trustServerCertificate} disabled={busy} onChange={e=>change('trustServerCertificate',e.target.checked)}/>Sunucu sertifikasına güven (Trust Server Certificate)</label></div>
+  </div><div className="recipe-form-actions"><button className="button primary" type="submit" disabled={busy||!dirty}>{busy?<LoaderCircle className="spin" size={17}/>:<Check size={17}/>}SQL ayarlarını kaydet</button><button className="button secondary" type="button" disabled={busy||dirty||!saved?.passwordSet} onClick={test}><Database size={17}/>SQL bağlantısını test et</button></div>{dirty&&<p className="production-error">Testten önce değişiklikleri kaydedin.</p>}</form>:busy?<p>SQL bağlantı ayarları yükleniyor…</p>:null}
+  {saved?.lastTest&&<section className="mikro-test-result" aria-live="polite"><div className="panel-heading"><h3>Son SQL bağlantı testi</h3><span className={'badge '+(saved.lastTest.ok?'green':'amber')}>{saved.lastTest.ok?'Başarılı':'Kontrol gerekli'}</span></div><p>{saved.lastTest.message}</p><p className="muted small">{saved.lastTest.database} · {new Intl.DateTimeFormat('tr-TR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Istanbul'}).format(new Date(saved.lastTest.testedAt))} · {saved.lastTest.milliseconds} ms</p></section>}
+ </section>;
+}

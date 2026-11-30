@@ -1,0 +1,12 @@
+# Ürün bazında tedarik şekli
+
+- Ürün oluşturma ve ürün ayrıntısında **Kendi üretimimiz** / **Hazır alınan / ithal** seçilir. `procurementType` ürünün `dataJson` alanında saklanır; SQL şema geçişi gerekmez. Eski kayıtlar kendi üretimimiz olarak çalışır. Seri, ürün kodu ve teknik kimlik değişmez; aynı fiziksel ürün tedarik şekli değiştirilerek ikinci kez açılamaz.
+- Hazır alınan ürün mamul olarak kalır. Üretim reçetesi, rota, yarı mamul ve Blank oluşturulmaz. Reçete penceresi bu durumu açıklar ve mamul kartının Mikro aktarımına ulaşım sağlar. Kart veya tam aktarım seçilse de bu ürün için yalnız mamul stok kartı ve kullanıcı alanları gönderilir; üretim tanıtımı/reçete/rota gönderilmez. Karışık seçimde diğer ürünlerin tam üretim aktarımı korunur.
+- Sipariş planlamasında stok ve açık satın alma siparişlerinin kalan miktarı bir kez paylaştırılır. Açık müşteri ihtiyacının karşılanmayan kısmı **satın alma ihtiyacı** olur. Üretim önerisi sıfırdır; manuel üretim miktarı alt ürün talebi oluşturmaz. Satın alma ihtiyaçları sekmesi ham madde ve hazır mamulleri birlikte gösterir. Satış ekranında satın alma ihtiyacı ve beklenen satın alma miktarı görünür.
+- İş emri talebi, eski talebi devam ettirerek SQL iş emri oluşturma/aktifleştirme ve üretim kartı/rota kaydı sunucuda da engellenir. Gerçek satın alma fişi/siparişi otomatik oluşturulmaz; gösterilen miktar karar desteğidir. Açık satın almalar Mikro verisi yenilendiğinde okunur.
+- Tedarik şekli mevcut kayıt üzerinden değiştirilebilir. Kayıtlı üretim bağlantısı, mamul reçetesi veya rota varsa hazır alıma geçiş engellenir; geçmiş kayıtlar silinmez. Ar-Ge bu alanı değiştiremez.
+- STI serisi otomatik olarak ithal kabul edilmez. Kendi üretimimiz STI ürünler için mevcut HSS-E karşılığı HSS eşlemesi tamamlandı.
+
+Doğrulamalar: çekirdek tedarik testleri; `scripts/test-procurement.mjs` ile gerçek servislerin türetme, yetki, rota ve Mikro aktarım modeli kontrolleri; `scripts/test-procurement-ui.mjs` ile planlama/satış görünümü; mevcut ihtiyaç, stok paylaştırma ve ekran testleri; API ve web derlemeleri. Örnek: ihtiyaç 100, stok 20, açık satın alma 30 ise satın alma ihtiyacı 50, üretim önerisi 0.
+
+Ekranda ithal olduğu belirtilen `180847035400002` kaydı, üretim bağlantısı/reçete/rota bulunmadığı doğrulandıktan ve `.local/backups/procurement-*` altında yedeklendikten sonra yerelde hazır alınan olarak işaretlendi. Mikro’ya kayıt gönderilmedi. Diğer ürünlerin tedarik şekilleri değiştirilmedi.

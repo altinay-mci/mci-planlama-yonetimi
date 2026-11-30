@@ -31,7 +31,8 @@ export function createPortalAuth(){
    res.json({id:identity.userId,username:identity.username,displayName:identity.displayName,department:identity.department,departmentName:departmentNames[identity.department],roles,isAdmin:identity.department==='yonetim',portal:true,lan:true,mustChangePassword:false});return;
   }
   if(path.startsWith('/api/auth')||path.startsWith('/__lan')){res.status(403).json({message:'Kullanıcı ve şifre işlemleri ana uygulamadan yönetilir.'});return}
-  if(path.startsWith('/api/')&&!allowedDepartment(identity.department,req.method,path,req.body)){
+  const portalTrackingRead=identity.department==='satis'&&['GET','HEAD'].includes(req.method)&&['/api/planning','/api/planning/order-tracking'].includes(path);
+  if(path.startsWith('/api/')&&!portalTrackingRead&&!allowedDepartment(identity.department,req.method,path,req.body)){
    res.status(403).json({message:'Bu işlem için departman yetkiniz yok.'});return;
   }
   const testWorkflow=process.env.MCI_PLANNING_TEST_TRANSFER==='true'&&req.method==='POST'&&['/api/planning/requests/workflow-start','/api/planning/requests/workflow-resume'].includes(path);

@@ -54,7 +54,7 @@ try{
  if(($before|ConvertTo-Json -Depth 5 -Compress) -ne ($restored|ConvertTo-Json -Depth 5 -Compress)){throw 'Kaynak ve geri yüklenen tablo sayımları uyuşmuyor.'}
  $local=Join-Path $payload 'local-state';New-Item -ItemType Directory -Path $local | Out-Null
  $included=@()
- foreach($name in @('lan','mikro-api','mikro-sql','offline','planning','planning-actions','view-preferences')){ $source=Join-Path $root ".local\$name";if(Test-Path -LiteralPath $source){Copy-Item -LiteralPath $source -Destination $local -Recurse;$included+=$name}}
+ foreach($name in @('auth','lan','mikro-api','mikro-sql','offline','planning','planning-actions','view-preferences','accounting','management-sales')){ $source=Join-Path $root ".local\$name";if(Test-Path -LiteralPath $source){Copy-Item -LiteralPath $source -Destination $local -Recurse;$included+=$name}}
  foreach($name in @('stock-card-references.json')){$source=Join-Path $root ".local\$name";if(Test-Path -LiteralPath $source){Copy-Item -LiteralPath $source -Destination $local;$included+=$name}}
  Copy-Item -LiteralPath (Join-Path $root '.env') -Destination (Join-Path $payload 'source.env')
  Copy-Item -LiteralPath (Join-Path $root 'docs\114-sunucudaki-codex-promptu.md') -Destination (Join-Path $payload 'SUNUCUDA-CODEX-PROMPTU.md')

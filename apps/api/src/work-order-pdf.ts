@@ -4,7 +4,7 @@ import {join,resolve} from 'node:path';
 export type FormKind='blank'|'semi'|'fason'|'uncoated';
 export const formTitles:Record<FormKind,string>={blank:'Blank Üretim İş Emri Formu',semi:'Yarı Mamul Üretim İş Emri Formu',fason:'Kaplama İş Emri Formu',uncoated:'Kaplamasız Mamul İş Emri Formu'};
 export const specialCode=(code:string)=>/^181/.test(code)||/^\d{10}(?:-(?:ICA|ICAR|ICR))?(?:-L)?(?:-(?:YM|BL))?$/.test(code);
-export function defaultForm(data:any):FormKind{const output=data.materials.find((m:any)=>Number(m.kind)===1);if(!output)return 'fason';if(/-BL(?:-|$)/i.test(output.code)||/blank/i.test(output.name))return 'blank';if(Number(output.stockKind)===3)return 'semi';return /^180\d{3}0/.test(output.code)?'uncoated':'fason';}
+export function defaultForm(data:any):FormKind{const output=data.materials.find((m:any)=>Number(m.kind)===1);if(!output)return 'fason';if(/-BL(?:-|$)/i.test(output.code)||/blank/i.test(output.name))return 'blank';if(Number(output.stockKind)===3)return 'semi';return /^18[0234]\d{3}0/.test(output.code)?'uncoated':'fason';}
 const fmt=(v:unknown)=>Number(v??0).toLocaleString('tr-TR',{maximumFractionDigits:5});
 const date=(v:unknown)=>v?new Date(String(v)).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul',dateStyle:'short',timeStyle:'short'}):'—';
 export function operationPlaceForForm(o:any):string{

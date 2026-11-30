@@ -1,3 +1,4 @@
+import {isImportedProduct,importedRecipe} from './imported-production.js';
 import {productionOrderCodeSql,productionOrderIds} from './product-search-sql.js';
 import {importedRouteEdit} from './imported-route-edit.js';
 import {ProductionConsumable} from './production-consumable.entity.js';
@@ -32,12 +33,13 @@ export class ProductionRoutes{
   const rows=await m.query(`SELECT p.[id] AS productId,p.[code],p.[revision] AS productRevision,p.[dataJson],s.[configJson],l.[blankId],l.[semiId],b.[code] AS blankCode,h.[code] AS semiCode
    FROM [Product] p JOIN [CodingScheme] s ON s.id=p.schemeId LEFT JOIN [ProductionLink] l ON l.productId=p.id LEFT JOIN [ProductionCard] b ON b.id=l.blankId LEFT JOIN [ProductionCard] h ON h.id=l.semiId WHERE p.id=@0`,[productId]);
   if(!rows.length){const card=await m.findOneBy(ProductionCard,{id:productId});if(!card||card.stage!==stage||stage==='finished')throw new NotFoundException('Ürün bulunamadı.');return {productId:uuid(productId),productRevision:card.revision,stage,targetId:uuid(card.id),code:card.code,where:{outputCardId:card.id},outputCardId:card.id,outputProductId:null,blankId:stage==='blank'?card.id:null,semiId:stage==='semi'?card.id:null,dataJson:card.dataJson};}const row=rows[0];
+  if(isImportedProduct(JSON.parse(row.dataJson))){if(stage!=='finished')throw new BadRequestException('İthal yarı mamulde rota ve operasyon zorunlu değildir. Kaplama mamul rotasında tanımlanır.');const p=await m.findOneBy(ProductEntity,{id:productId});if(!p||!await importedRecipe(p,m))throw new ConflictException('Önce ithal yarı mamul kartını ve mamul kaplama bağlantısını oluşturun.');return {...row,productId:uuid(productId),stage,targetId:uuid(productId),where:{outputProductId:productId},outputCardId:null,outputProductId:productId};}
   if(!row.blankId||!row.semiId)throw new ConflictException('Önce ürünün reçete bağlantılarını oluşturun.');
   const cardId=stage==='blank'?row.blankId:stage==='semi'?row.semiId:null;
   const where=cardId?{outputCardId:cardId}:{outputProductId:productId};
   return {...row,productId:uuid(productId),stage,targetId:uuid(cardId??productId),code:stage==='blank'?row.blankCode:stage==='semi'?row.semiCode:row.code,where,outputCardId:cardId,outputProductId:cardId?null:productId};
  }
- private async importedSource(ctx:any,m:EntityManager){const value=ctx.stage==='finished'?ctx.dataJson:(await m.findOneByOrFail(ProductionCard,{id:ctx.targetId})).dataJson;const source=JSON.parse(value).mikroProductionSource;return ['MikroDesktop_SBACNC','MikroDesktop_SBACNC_TEST'].includes(source?.database)&&source.stock?.sto_kod===ctx.code?source:null;}
+ private async importedSource(ctx:any,m:EntityManager){const value=ctx.stage==='finished'?ctx.dataJson:(await m.findOneByOrFail(ProductionCard,{id:ctx.targetId})).dataJson;const source=JSON.parse(value).mikroProductionSource;return typeof source?.database==='string'&&source.database.toUpperCase()!=='MIKRODB_V16_SBACNC'&&source.stock?.sto_kod===ctx.code?source:null;}
  async read(productId:string,stage:RouteStage,m=this.data.manager){
  const ctx=await this.context(productId,stage,m);const route=await m.findOneBy(ProductionRoute,ctx.where);
  const sharedProducts=stage==='finished'?1:await m.count(ProductionLink,{where:stage==='blank'?{blankId:ctx.blankId}:{semiId:ctx.semiId}});
@@ -58,6 +60,7 @@ export class ProductionRoutes{
  }
  private pin(ctx:any,input:{targetId:string;productRevision:number}){if(ctx.targetId!==uuid(input.targetId)||ctx.productRevision!==input.productRevision)throw new ConflictException('Ürün veya üretim bağlantısı değişti; yeniden yükleyin.');}
  async save(input:RouteSave,m:EntityManager){
+ const product=await m.findOneBy(ProductEntity,{id:input.productId});if(product&&isImportedProduct(JSON.parse(product.dataJson))&&input.stage!=='finished')throw new BadRequestException('Hazır alınan / ithal üründe üretim rotası kaydedilemez.');
  const ctx=await this.context(input.productId,input.stage,m);this.pin(ctx,input);const old=await m.findOneBy(ProductionRoute,ctx.where);
  if((old?.revision??0)!==input.revision)throw new ConflictException('Rota başka bir işlemde değişti; yeniden yükleyin.');
  const validatedSteps=await this.validate(input.steps,m,await this.importedSource(ctx,m),input.locationQuantity??1);const previousSteps=old?normalize(JSON.parse(old.stepsJson)):[];

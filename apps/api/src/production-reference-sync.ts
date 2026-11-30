@@ -16,7 +16,7 @@ export function referenceRow(kind:Kind,code:string,name:string,d:any){const spec
 const cleanGuid=(v:unknown)=>String(v??'').replace(/[{}]/g,'').toLowerCase();
 // Mikro rejects new details with zero run time. The 1-second compatibility value is never a product/job time source.
 function detailRow(code:string,d:any,creating=false){return {Opd_OpKodu:code,Opd_ismerkezi_tipi:d.workCenterType==='group'?1:0,Opd_IsmerkeziorGrupKod:d.workCenterCode,Opd_SabitHazirlikSuresi:d.setupSeconds??0,Opd_OperasyonSuresi:creating&&Number(d.runSeconds??0)<=0?1:d.runSeconds??0,Opd_UretimMiktari:1,Opd_SabitOperasyonSuresi:0,Opd_Oncelik:1,Opd_Asgari_Miktar:0,Opd_Azami_Miktar:0,Opd_special1:d.label,...referenceFields('detail',d.fields??{})};}
-type Client={call:(method:string,payload:Record<string,unknown>)=>Promise<any>;read:(sql:string)=>Promise<any[]>};
+type Client={firmCode?:string;call:(method:string,payload:Record<string,unknown>)=>Promise<any>;read:(sql:string)=>Promise<any[]>};
 @Injectable()
 export class ProductionReferenceSync{
  private deletion:ProductionReferenceDelete;
@@ -25,7 +25,7 @@ export class ProductionReferenceSync{
  deleteConfirm(token:string,role:string){return this.deletion.confirm(token,role)}
  async refreshCatalog(role:string){
  return this.mikro.transferSession(role,undefined,async c=>{const result:{kind:Kind;row:any}[]=[];for(const kind of Object.keys(referenceTables) as Kind[]){const s=referenceTables[kind];for(let offset=0;;offset+=1000){const rows=await c.read(`SELECT * FROM dbo.${s.table} WHERE ${s.prefix}_iptal=0 ORDER BY ${s.code} OFFSET ${offset} ROWS FETCH NEXT 1000 ROWS ONLY`);result.push(...rows.map(row=>({kind,row})));if(rows.length<1000)break;if(offset>=20000)throw new BadRequestException('Tanım sayısı sınırı aşıldı.');}}const catalog=result;
- return this.data.transaction(async m=>{await m.query("DECLARE @r int; EXEC @r=sys.sp_getapplock @Resource=N'MCI_PRODUCT_WRITE',@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=15000;IF @r<0 THROW 51000,'Kayıt işlemi sürüyor',1;");let imported=0;for(const {kind,row} of catalog){const spec=referenceTables[kind],code=String(row[spec.code]).trim();const existing=await m.findOneBy(ProductionReference,{kind,code});const d=existing?JSON.parse(existing.dataJson):{};if(d.localOnly||Object.keys(d.pendingFields??{}).length)continue;const next={...d,fields:readReferenceFields(kind,row),groups:kind==='center'?Array.from({length:5},(_,i)=>row['IsM_GrupKodu'+(i+1)]).filter(Boolean):kind==='machine'?[row.mak_grup_kod].filter(Boolean):[],machineCode:row.IsM_MakinaKodu??'',localOnly:false,mikroSync:{firmCode:'SBACNC_TEST',verifiedAt:new Date().toISOString()},revision:(d.revision??0)+1};await m.save(ProductionReference,{...(existing??{id:randomUUID()}),kind,code,name:String(row[spec.name]??code),active:true,dataJson:JSON.stringify(next)});imported++;}return {imported,total:catalog.length};});});
+ return this.data.transaction(async m=>{await m.query("DECLARE @r int; EXEC @r=sys.sp_getapplock @Resource=N'MCI_PRODUCT_WRITE',@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=15000;IF @r<0 THROW 51000,'Kayıt işlemi sürüyor',1;");let imported=0;for(const {kind,row} of catalog){const spec=referenceTables[kind],code=String(row[spec.code]).trim();const existing=await m.findOneBy(ProductionReference,{kind,code});const d=existing?JSON.parse(existing.dataJson):{};if(d.localOnly||Object.keys(d.pendingFields??{}).length)continue;const next={...d,fields:readReferenceFields(kind,row),groups:kind==='center'?Array.from({length:5},(_,i)=>row['IsM_GrupKodu'+(i+1)]).filter(Boolean):kind==='machine'?[row.mak_grup_kod].filter(Boolean):[],machineCode:row.IsM_MakinaKodu??'',localOnly:false,mikroSync:{firmCode:c.firmCode,verifiedAt:new Date().toISOString()},revision:(d.revision??0)+1};await m.save(ProductionReference,{...(existing??{id:randomUUID()}),kind,code,name:String(row[spec.name]??code),active:true,dataJson:JSON.stringify(next)});imported++;}return {imported,total:catalog.length};});});
  }
  async auxiliary(role:string){return this.mikro.transferSession(role,undefined,async c=>({responsibilityCenters:await c.read('SELECT som_kod code,som_isim name FROM dbo.SORUMLULUK_MERKEZLERI WHERE som_iptal=0 ORDER BY som_kod'),units:await c.read("SELECT unit_DB_kod value,unit_ismi label FROM MikroDesktop.dbo.STOK_BIRIMLERI WHERE unit_iptal=0 AND unit_DB_kod<>N'' ORDER BY unit_ismi")}));}
  async details(code:string,role:string){
@@ -34,7 +34,7 @@ export class ProductionReferenceSync{
    const rows=await c.read('SELECT * FROM dbo.URETIM_OPERASYON_DETAYLARI WHERE Opd_OpKodu='+sqlText(code)+' AND Opd_iptal=0 ORDER BY Opd_SatirNo'),local=d.localDetails??[];
    return {items:[...rows.map(r=>{
     const match=local.find((v:any)=>cleanGuid(v.id)===cleanGuid(r.Opd_Guid)||r.Opd_ExternalProgramId==='MCI-'+v.id),current={...r,...match?.pendingFields};
-    return {...match,id:match?.id??cleanGuid(r.Opd_Guid),operationCode:code,label:current.Opd_special1||'Satır '+r.Opd_SatirNo,workCenterType:Number(current.Opd_ismerkezi_tipi)===1?'group':'center',workCenterCode:current.Opd_IsmerkeziorGrupKod,setupSeconds:Number(current.Opd_SabitHazirlikSuresi),runSeconds:Number(current.Opd_OperasyonSuresi),fields:readReferenceFields('detail',current),baselineHash:fingerprint(r),revision:match?.revision??0,mikroSync:match?.mikroSync??{firmCode:'SBACNC_TEST'}};
+    return {...match,id:match?.id??cleanGuid(r.Opd_Guid),operationCode:code,label:current.Opd_special1||'Satır '+r.Opd_SatirNo,workCenterType:Number(current.Opd_ismerkezi_tipi)===1?'group':'center',workCenterCode:current.Opd_IsmerkeziorGrupKod,setupSeconds:Number(current.Opd_SabitHazirlikSuresi),runSeconds:Number(current.Opd_OperasyonSuresi),fields:readReferenceFields('detail',current),baselineHash:fingerprint(r),revision:match?.revision??0,mikroSync:match?.mikroSync??{firmCode:c.firmCode}};
    }),...local.filter((v:any)=>!rows.some(r=>cleanGuid(v.id)===cleanGuid(r.Opd_Guid)||r.Opd_ExternalProgramId==='MCI-'+v.id))]};
   });
  }
@@ -75,7 +75,7 @@ export class ProductionReferenceSync{
      if(k==='machine'){if((d.groups??[]).length>1)throw new BadRequestException('Mikro makine kartında tek grup seçilebilir.');for(const group of d.groups??[])await ensure('machinegroup',group,true);}
      await this.insert(client,spec.table,spec.no,`${spec.code}=${sqlText(c)}`,{...expected,[spec.prefix+'_Guid']:ref.id,[spec.prefix+'_ExternalProgramId']:'MCI-'+ref.id});
     }
-    await this.mark(ref.id,ref.name,undefined,rows.length?'verified':'created',d.revision??0);cache.add(k+':'+c);
+    await this.mark(ref.id,ref.name,undefined,rows.length?'verified':'created',d.revision??0,client.firmCode);cache.add(k+':'+c);
    };
    if(kind!=='detail')await ensure(kind,code);
    else{
@@ -89,9 +89,9 @@ export class ProductionReferenceSync{
     const expected=detail.verifiedFields??{...detailRow(code,detail,true),Opd_ExternalProgramId:ext};
     if(existing.length){if(existing[0].Opd_iptal)throw new ConflictException('Mikro operasyon detayı iptal edilmiş.');if(detail.pendingFields)await this.applyPending(client,'detail','URETIM_OPERASYON_DETAYLARI','135','Opd_Guid',`Opd_Guid=${sqlText(existing[0].Opd_Guid)}`,existing[0],detail);else if(!this.same('detail',existing[0],expected))throw new ConflictException('Mikro’daki operasyon detayı farklı; üzerine yazılmadı.');}
     else{const line=Math.max(-1,...rows.map(r=>Number(r.Opd_SatirNo)))+1;await this.insert(client,'URETIM_OPERASYON_DETAYLARI','135',`Opd_Guid=${sqlText(detail.id)}`,{...expected,Opd_Guid:detail.id,Opd_SatirNo:line});}
-    await this.mark(ref.id,ref.name,detail.id,existing.length?'verified':'created',detail.revision??0);
+    await this.mark(ref.id,ref.name,detail.id,existing.length?'verified':'created',detail.revision??0,client.firmCode);
    }
-   return {ok:true,firmCode:'SBACNC_TEST',kind,code,detailId,message:'Mikro test firmasında kayıt doğrulandı.'};
+   return {ok:true,firmCode:(await this.mikro.status(role)).settings.firmCode,kind,code,detailId,message:'Seçili Mikro firmasında kayıt doğrulandı.'};
   });
  }
  private async insert(client:Client,table:string,no:string,where:string,row:Record<string,unknown>){
@@ -100,9 +100,9 @@ export class ProductionReferenceSync{
   const rows=await client.read(`SELECT * FROM dbo.${table} WHERE ${where}`);
   if(rows.length!==1||!this.same(Object.keys(referenceTables).find(k=>referenceTables[k as Kind].table===table)??'detail',rows[0],Object.fromEntries(Object.entries(row).filter(([key])=>!/_Guid$/i.test(key))))){if(failure)throw failure;throw new ConflictException('Mikro kayıt sonucu doğrulanamadı. Yeniden aktarım öncesinde durum kontrol edilir.');}
  }
- private async mark(id:string,name:string,detailId:string|undefined,status:string,revision?:number){return this.data.transaction(async m=>{
+ private async mark(id:string,name:string,detailId:string|undefined,status:string,revision?:number,firmCode?:string){return this.data.transaction(async m=>{
   const lock=await m.query("DECLARE @r int; EXEC @r=sys.sp_getapplock @Resource=N'MCI_PRODUCT_WRITE',@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=15000;SELECT @r AS result;");if(lock[0].result<0)throw new ConflictException('Yerel kayıt işlemi sürüyor; yeniden doğrulayın.');const ref=await m.findOneByOrFail(ProductionReference,{id});if(ref.name!==name)throw new ConflictException('Yerel tanım değişti; Mikro kaydı oluşmuş olabilir. Yeniden kontrol edin.');
-  const d=JSON.parse(ref.dataJson),stamp={firmCode:'SBACNC_TEST',verifiedAt:new Date().toISOString(),status};if(!detailId&&revision!==undefined&&(d.revision??0)!==revision)throw new ConflictException('Yerel kart değişti; yeniden doğrulayın.');
+  const d=JSON.parse(ref.dataJson),stamp={firmCode,verifiedAt:new Date().toISOString(),status};if(!detailId&&revision!==undefined&&(d.revision??0)!==revision)throw new ConflictException('Yerel kart değişti; yeniden doğrulayın.');
   if(detailId){const detail=d.localDetails?.find((x:any)=>x.id===detailId);if(!detail||(detail.revision??0)!==revision)throw new ConflictException('Yerel detay değişti; yeniden kontrol edin.');detail.mikroSync=stamp;delete detail.pendingFields;delete detail.pendingBaseline;}else{d.localOnly=false;d.mikroSync=stamp;delete d.pendingFields;delete d.pendingBaseline;}
   ref.dataJson=JSON.stringify(d);await m.save(ref);await m.insert(ChangeEntity,{id:randomUUID(),productId:null,role:'planlama',action:'PRODUCTION_REFERENCE_MIKRO_SYNC',detailsJson:JSON.stringify({kind:ref.kind,code:ref.code,detailId,...stamp}),createdAt:new Date()});
  });}

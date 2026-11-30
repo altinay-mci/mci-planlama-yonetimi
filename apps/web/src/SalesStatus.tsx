@@ -1,6 +1,6 @@
 import {PackageCheck,TriangleAlert,RefreshCw,Clock,Factory,Boxes,ChevronRight} from 'lucide-react';
 import {planningNumber as fmt} from './planning-snapshot';
-export const salesStates:Record<string,string>={all:'Tüm siparişler',ready:'Stoktan karşılanıyor',partial:'Kısmen karşılanıyor',fason:'Fason iş emri var',production:'Üretimde',planned:'İş emri planlandı',waiting:'İş emri bekliyor',control:'Kontrol gerekli'};
+export const salesStates:Record<string,string>={all:'Tüm siparişler',purchase:'Satın alma ihtiyacı',purchasing:'Satın alma bekleniyor',ready:'Stoktan karşılanıyor',partial:'Kısmen karşılanıyor',fason:'Fason iş emri var',production:'Üretimde',planned:'İş emri planlandı',waiting:'İş emri bekliyor',control:'Kontrol gerekli'};
 const icons={ready:PackageCheck,partial:TriangleAlert,fason:RefreshCw,production:Factory,planned:Clock,waiting:Clock,control:TriangleAlert};
 export function SalesStatus({state,onClick}:{state:string;onClick:()=>void}){const Icon=icons[state as keyof typeof icons]??Boxes;return <button className={'sales-status '+state} onClick={onClick} title="Karşılama kaynaklarını göster"><Icon size={16}/>{salesStates[state]}<ChevronRight size={13}/></button>}
 export function SalesJobProgress({job,onClick,loading,error}:{job:any;onClick:()=>void;loading:boolean;error:string}){

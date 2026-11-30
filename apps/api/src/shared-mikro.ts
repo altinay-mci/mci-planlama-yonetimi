@@ -14,7 +14,7 @@ async function bridge(operation:'status'|'read'|'production-request'|'recovery-s
 }
 type SharedStatus=PlanningPolicy & {shared:true;readOnly:boolean;transferEnabled:boolean;mode:string;passwordSet:boolean;apiKeySet:boolean;updatedAt:string|null;lastTest:null;settings:{revision:number;baseUrl:string;firmCode:string;userCode:string;year:number;firmNo:number;branchNo:number}};
 export const sharedMikroStatus=async():Promise<SharedStatus>=>{const status=await bridge('status',{});validateReadTarget(status);return status;};
-export async function sharedMikroSession<T>(revision:number|undefined,work:(client:{revision:number;call:(method:string,payload:Record<string,unknown>)=>Promise<any>;read:(sql:string)=>Promise<any[]>})=>Promise<T>,recoveryId?:string){
+export async function sharedMikroSession<T>(revision:number|undefined,work:(client:{revision:number;firmCode:string;database:string;call:(method:string,payload:Record<string,unknown>)=>Promise<any>;read:(sql:string)=>Promise<any[]>})=>Promise<T>,recoveryId?:string){
  const status=await sharedMikroStatus(),current=status.settings.revision;
  if(revision!==undefined&&revision!==current)throw new BadRequestException('Bağlantı değişti. Yeniden önizleyin.');
  const call=async(method:string,payload:Record<string,unknown>)=>{
@@ -30,5 +30,5 @@ export async function sharedMikroSession<T>(revision:number|undefined,work:(clie
  };
  const read=async(sql:string)=>{const result=await call('SqlVeriOkuV2',{SQLSorgu:sql});return result.result.flatMap((r:any)=>(r.Data??[]).flatMap((d:any)=>d.SQLResult1??[]));};
  if((await read('SELECT DB_NAME() AS databaseName'))[0]?.databaseName!==status.target.database)throw new BadRequestException('Okuma veritabanı doğrulanamadı.');
- return work({revision:current,call,read});
+ return work({revision:current,firmCode:status.target.firmCode,database:status.target.database,call,read});
 }

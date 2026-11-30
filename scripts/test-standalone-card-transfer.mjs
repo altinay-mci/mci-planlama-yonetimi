@@ -1,0 +1,16 @@
+import {accountingGroups} from './stock-accounting-fixture.mjs';
+import assert from 'node:assert/strict';import {randomUUID} from 'node:crypto';
+import {MikroTransferService} from '../apps/api/dist/mikro-transfer.service.js';
+const card={id:randomUUID(),code:'TEST-BL',nameTr:'Test Blank',stage:'blank',unit:'ADET',active:true,revision:1,dataJson:'{}'},input={productIds:[],mode:'cards',stockCardId:card.id};
+let remote=[],calls=[];const stored=new Map();
+const client={revision:1,read:async sql=>{assert.match(sql,/^SELECT/);return sql.includes('STOK_MUHASEBE_GRUPLARI')?structuredClone(accountingGroups):sql.includes('dbo.STOKLAR ')?remote:[]},call:async(method,payload)=>{calls.push(method);assert.equal(method,'StokKaydetV2');remote=[{...payload.stoklar[0],sto_Guid:randomUUID(),sto_iptal:false,sto_pasif_fl:false}]}};
+const service=new MikroTransferService({manager:{findOneBy:async()=>({...card})}},{transferSession:async(_role,_revision,fn)=>fn(client)});service.persist=async j=>stored.set(j.id,structuredClone(j));
+const settle=async id=>{for(let n=0;n<100;n++){const j=stored.get(id);if(j?.status!=='running')return j;await new Promise(r=>setTimeout(r,1))}throw Error('Not settled')};
+await assert.rejects(()=>service.preview(input,'arge'),/Planlama/);
+for(const stage of ['blank','semi']){card.stage=stage;const m=await service.model(input);assert.equal(m.actions.length,1);assert.equal(m.actions[0].rows[0].sto_cins,3);assert.equal(m.actions[0].allowUpdate,false)}card.stage='blank';
+let p=await service.preview(input,'planlama');assert(p.ready);assert.equal(p.rows[0].status,'create');let j=await service.start(p.id,'planlama');assert.equal((await settle(j.id)).status,'completed');assert.deepEqual(calls,['StokKaydetV2']);
+p=await service.preview(input,'planlama');assert(p.ready);assert.equal(p.rows[0].status,'reuse');j=await service.start(p.id,'planlama');assert.equal((await settle(j.id)).status,'completed');assert.equal(calls.length,1);
+remote=[{...remote[0],sto_cins:4}];await assert.rejects(()=>service.preview(input,'planlama'),/stok türü/);await assert.rejects(()=>service.start(p.id,'planlama'),/önizleme/);assert.equal(calls.length,1);
+remote=[];p=await service.preview(input,'planlama');card.nameTr='Değişti';await assert.rejects(()=>service.start(p.id,'planlama'),/Yerel veriler/);
+card.active=false;await assert.rejects(()=>service.preview(input,'planlama'),/Aktif/);card.active=true;card.stage='raw';await assert.rejects(()=>service.preview(input,'planlama'),/Aktif/);
+console.log('PASS: standalone semi/blank preview, create, read-back verification, retry reuse, conflict/no overwrite, stale preview, roles and type guards. Mock Mikro only.');
