@@ -1,4 +1,4 @@
-import {validateReadTarget,requireOperation,type PlanningPolicy} from './planning-write-policy.js';
+import {validateReadTarget,localPlanningPolicy,requireOperation,type PlanningPolicy} from './planning-write-policy.js';
 import {createHmac} from 'node:crypto';
 import {BadRequestException,ForbiddenException} from '@nestjs/common';
 
@@ -13,7 +13,17 @@ async function bridge(operation:'status'|'read'|'production-request'|'recovery-s
  const result=await response.json().catch(()=>({}));if(!response.ok)throw new BadRequestException(result.title||result.message||'Ana uygulamanın Mikro bağlantısına ulaşılamadı.');return result;
 }
 type SharedStatus=PlanningPolicy & {shared:true;readOnly:boolean;transferEnabled:boolean;mode:string;passwordSet:boolean;apiKeySet:boolean;updatedAt:string|null;lastTest:null;settings:{revision:number;baseUrl:string;firmCode:string;userCode:string;year:number;firmNo:number;branchNo:number}};
-export const sharedMikroStatus=async():Promise<SharedStatus>=>{const status=await bridge('status',{});validateReadTarget(status);return status;};
+export function normalizeSharedStatus(status:SharedStatus):SharedStatus{
+ if(status.target===undefined&&status.operations===undefined){
+  const policy=localPlanningPolicy(),s=status.settings,t=policy.target;
+  if(status.shared!==true||status.mode!=='shared'||s?.firmCode!==t.firmCode||s?.year!==t.year||s?.firmNo!==t.firmNo||s?.branchNo!==t.branchNo)throw new BadRequestException('Eski bağlantının test hedefi doğrulanamadı.');
+  const enabled=status.transferEnabled===true&&process.env.MCI_PLANNING_TEST_TRANSFER==='true';
+  const operations=Object.fromEntries(Object.entries(policy.operations).map(([name,value])=>[name,enabled&&value===true&&['ProductionRequest','WorkOrderCreate','WorkOrderActivate'].includes(name)]));
+  status={...status,target:t,operations,transferEnabled:operations.ProductionRequest===true,readOnly:!operations.ProductionRequest};
+ }
+ validateReadTarget(status);return status;
+}
+export const sharedMikroStatus=async():Promise<SharedStatus>=>normalizeSharedStatus(await bridge('status',{}));
 export async function sharedMikroSession<T>(revision:number|undefined,work:(client:{revision:number;firmCode:string;database:string;call:(method:string,payload:Record<string,unknown>)=>Promise<any>;read:(sql:string)=>Promise<any[]>})=>Promise<T>,recoveryId?:string){
  const status=await sharedMikroStatus(),current=status.settings.revision;
  if(revision!==undefined&&revision!==current)throw new BadRequestException('Bağlantı değişti. Yeniden önizleyin.');
