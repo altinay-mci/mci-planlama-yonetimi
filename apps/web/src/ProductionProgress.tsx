@@ -3,7 +3,7 @@ type Supply={id:string;kind:string;due:string;quantity:number;allocated:number};
 type Allocation={order:string;readAt:string;sources:Supply[]};
 type Api=(path:string,options?:RequestInit)=>Promise<any>;
 const qty=(n:any)=>Number(n).toLocaleString('tr-TR',{maximumFractionDigits:4});
-const when=(s:string)=>s?new Date(s).toLocaleString('tr-TR'):'—';
+const when=(s:string)=>s?new Date(s).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'}):'—';
 export default function ProductionProgress({code,api,onClose,allocation,includePlanned=false,initialJob='',onlyJob=false}:{onlyJob?:boolean;initialJob?:string;includePlanned?:boolean;code:string;api:Api;onClose:()=>void;allocation?:Allocation}){
  const dialog=useRef<HTMLDialogElement>(null);
  const [data,setData]=useState<any>(null),[error,setError]=useState(''),[busy,setBusy]=useState(true),[planned,setPlanned]=useState(includePlanned),[selected,setSelected]=useState(initialJob),[revision,setRevision]=useState(0);
